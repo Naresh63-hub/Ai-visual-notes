@@ -26,6 +26,9 @@ public class OpenAiProvider extends LlmContentProvider {
     @Value("${ai.model:gpt-4o}")
     private String model;
 
+    @Value("${ai.openai-endpoint:https://api.openai.com/v1/chat/completions}")
+    private String endpoint = "https://api.openai.com/v1/chat/completions";
+
     private final RestTemplate restTemplate;
 
     public OpenAiProvider(
@@ -73,7 +76,7 @@ public class OpenAiProvider extends LlmContentProvider {
         headers.setBearerAuth(apiKey);
 
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
-        ResponseEntity<Map> response = restTemplate.postForEntity("https://api.openai.com/v1/chat/completions", entity, Map.class);
+        ResponseEntity<Map> response = restTemplate.postForEntity(endpoint, entity, Map.class);
 
         if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
             List choices = (List) response.getBody().get("choices");

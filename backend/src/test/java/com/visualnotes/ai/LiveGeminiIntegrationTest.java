@@ -51,7 +51,7 @@ class LiveGeminiIntegrationTest {
         );
 
         ReflectionTestUtils.setField(geminiProvider, "apiKey", apiKey);
-        ReflectionTestUtils.setField(geminiProvider, "modelsCsv", "gemini-3.8-flash");
+        ReflectionTestUtils.setField(geminiProvider, "modelsCsv", "gemini-3.5-flash,gemini-3.6-flash,gemini-flash-lite-latest");
     }
 
     @Test
