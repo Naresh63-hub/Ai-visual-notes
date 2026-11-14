@@ -29,20 +29,26 @@ export function createPRNG(seedStr: string | number): () => number {
 export function getHandwritingStyle(seed: string | number, intensity: 'subtle' | 'normal' | 'heading' = 'normal'): React.CSSProperties {
   const rng = createPRNG(seed);
   
-  const rotRange = intensity === 'heading' ? 0.35 : intensity === 'subtle' ? 0.15 : 0.25;
-  const yRange = intensity === 'heading' ? 0.5 : intensity === 'subtle' ? 0.3 : 0.4;
+  if (intensity === 'subtle') {
+    // Keep body, lists, and table cells strictly level and razor-sharp for maximum readability
+    return {
+      letterSpacing: '0.01em',
+    };
+  }
+
+  const rotRange = intensity === 'heading' ? 0.35 : 0.15;
+  const yRange = intensity === 'heading' ? 0.4 : 0.2;
   
   const rot = (rng() - 0.5) * 2 * rotRange;
   const y = (rng() - 0.5) * 2 * yRange;
   const letterSpacing = ((rng() - 0.5) * 0.015).toFixed(3) + 'em';
-  const wordSpacing = (0.01 + rng() * 0.03).toFixed(3) + 'em';
+  const wordSpacing = (0.01 + rng() * 0.02).toFixed(3) + 'em';
 
   return {
     transform: `rotate(${rot.toFixed(2)}deg) translateY(${y.toFixed(1)}px)`,
     letterSpacing,
     wordSpacing,
     transformOrigin: 'left center',
-    display: 'inline-block',
   };
 }
 

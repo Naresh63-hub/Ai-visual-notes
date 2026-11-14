@@ -315,7 +315,7 @@ public abstract class LlmContentProvider implements AIProvider {
                     "variables": [{"symbol": "x", "meaning": "Description", "unit": "Unit"}]
                   },
                   "algorithm": [
-                    {"stepNumber": 1, "action": "Step action", "explanation": "Detailed step context"}
+                    {"stepNumber": 1, "instruction": "Clear step action", "note": "Detailed context and condition"}
                   ],
                   "pseudocode": "Clean pseudocode (if CS algorithm, else null)",
                   "example": {
@@ -346,6 +346,8 @@ public abstract class LlmContentProvider implements AIProvider {
                 2. DOMAIN RELEVANCE: Write actual, topic-specific formulas, laws, protocols, mechanisms, or definitions.
                 3. DEPTH & SECTION VOLUME: Scale depth appropriately for the requested totalPages. When totalPages >= 3, provide at least totalPages technical sections in "sections" (minimum 1 section per page), ensuring rich and comprehensive coverage without leaving any page sparse.
                 4. RELEVANCE ONLY: Do not output CS algorithms/pseudocode for physics, biology, or non-algorithmic topics.
+                5. STEP CLARITY: Each step in "algorithm" must contain both "instruction" (the action to perform) and "note" (the reason, formula, or edge-case handling).
+                6. MATH FORMULATION: Write standard clean LaTeX formulas (e.g. 'T(n) = T(n/2) + O(1)'). Do not omit fractions or parentheses.
                 """;
 
         String userPrompt = String.format(

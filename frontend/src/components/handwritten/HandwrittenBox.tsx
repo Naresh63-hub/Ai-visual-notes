@@ -25,17 +25,21 @@ export const HandwrittenBox: React.FC<HandwrittenBoxProps> = ({
 
   useEffect(() => {
     if (containerRef.current) {
-      const observer = new ResizeObserver((entries) => {
-        for (const entry of entries) {
-          const { width, height } = entry.contentRect;
-          if (width > 0 && height > 0) {
+      const updateDimensions = () => {
+        if (containerRef.current) {
+          const w = containerRef.current.offsetWidth;
+          const h = containerRef.current.offsetHeight;
+          if (w > 0 && h > 0) {
             setDimensions({
-              width: Math.round(width),
-              height: Math.round(height),
+              width: Math.round(w),
+              height: Math.round(h),
             });
           }
         }
-      });
+      };
+
+      updateDimensions();
+      const observer = new ResizeObserver(updateDimensions);
       observer.observe(containerRef.current);
       return () => observer.disconnect();
     }

@@ -167,41 +167,42 @@ public class PagePlanningEngine {
             }
         }
 
-        // Diagram on Page 1 (or Page 2 if totalPages > 2)
-        if (doc.getDiagram() != null && (pageNumber == 1 || (totalPages > 2 && pageNumber == 2))) {
+        // Diagram strictly placed ONCE per document (Page 1 for <= 2 pages, Page 2 for 3+ pages)
+        boolean placeDiagram = (totalPages <= 2 && pageNumber == 1) || (totalPages > 2 && pageNumber == 2);
+        if (doc.getDiagram() != null && placeDiagram) {
             page.setDiagram(doc.getDiagram());
         }
 
-        // Comparison Table on last page or single page or page 2
-        if (doc.getComparisonTable() != null && (pageNumber == totalPages || totalPages == 1 || (totalPages <= 3 && pageNumber == 2))) {
+        // Comparison Table strictly placed ONCE per document (Page 1 for single page, Page 2 for multi-page)
+        boolean placeTable = (totalPages == 1 && pageNumber == 1) || (totalPages > 1 && pageNumber == 2);
+        if (doc.getComparisonTable() != null && placeTable) {
             page.setComparisonTable(doc.getComparisonTable());
         }
 
-        // Formula on Page 1 or Page 2
-        if (doc.getFormula() != null && (pageNumber == 1 || totalPages == 1 || (totalPages >= 2 && pageNumber == 2))) {
+        // Formula strictly placed ONCE per document (Page 1 for <= 2 pages, Page 2 for 3+ pages)
+        boolean placeFormula = (totalPages <= 2 && pageNumber == 1) || (totalPages > 2 && pageNumber == 2);
+        if (doc.getFormula() != null && placeFormula) {
             page.setFormula(doc.getFormula());
         }
 
-        // Algorithm & Pseudocode
-        if (doc.getAlgorithm() != null && (pageNumber == totalPages || totalPages == 1 || pageNumber == 2 || (totalPages >= 3 && pageNumber == 3))) {
+        // Algorithm & Pseudocode strictly placed ONCE per document (Last page for <= 2 pages, Page 3 for 3+ pages)
+        boolean placeAlgorithm = (totalPages <= 2 && pageNumber == totalPages) || (totalPages >= 3 && pageNumber == 3);
+        if (doc.getAlgorithm() != null && placeAlgorithm) {
             page.setAlgorithm(doc.getAlgorithm());
             page.setPseudocode(doc.getPseudocode());
         }
 
-        // Complexity
+        // Complexity strictly on the final summary page
         if (doc.getComplexity() != null && (pageNumber == totalPages || totalPages == 1)) {
             page.setComplexity(doc.getComplexity());
         }
 
-        // Worked Example: On penultimate page for 4+ pages, or Page 2 for 2-3 pages, or Page 1 for 1 page
-        if (doc.getExample() != null) {
-            if (totalPages == 1 && pageNumber == 1) {
-                page.setExample(doc.getExample());
-            } else if (totalPages <= 3 && pageNumber == 2) {
-                page.setExample(doc.getExample());
-            } else if (totalPages >= 4 && (pageNumber == totalPages - 1 || pageNumber == totalPages)) {
-                page.setExample(doc.getExample());
-            }
+        // Worked Example strictly placed ONCE: Page 1 for 1 page, Page 2 for 2-3 pages, Penultimate for 4+ pages
+        boolean placeExample = (totalPages == 1 && pageNumber == 1)
+                || (totalPages <= 3 && pageNumber == 2)
+                || (totalPages >= 4 && pageNumber == totalPages - 1);
+        if (doc.getExample() != null && placeExample) {
+            page.setExample(doc.getExample());
         }
 
         // Key Points & Exam Tips on last page or single page

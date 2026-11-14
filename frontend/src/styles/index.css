@@ -1,3 +1,5 @@
+@import 'katex/dist/katex.min.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -10,7 +12,7 @@
 
 /* Handwritten Font Hierarchy & Dark Blue Ink */
 .font-hand {
-  font-family: 'Kalam', 'Patrick Hand', 'Caveat', cursive, sans-serif;
+  font-family: 'Patrick Hand', 'Kalam', 'Caveat', cursive, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -32,6 +34,23 @@
   margin-right: auto;
   background-color: #ffffff;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* Math formula styling */
+.katex-math-wrapper {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+}
+
+.katex-math-wrapper .katex {
+  font-size: 1.25em;
+  color: #172554;
+}
+
+.katex-display {
+  margin: 0.4em 0 !important;
 }
 
 @media print {

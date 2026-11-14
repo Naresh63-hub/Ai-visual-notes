@@ -4,6 +4,7 @@ import { DiagramRenderer } from './DiagramRenderer';
 import { HandUnderline } from '../handwritten/HandUnderline';
 import { HandwrittenBox } from '../handwritten/HandwrittenBox';
 import { HandwrittenTable } from '../handwritten/HandwrittenTable';
+import { MathFormula } from '../common/MathFormula';
 import { getHandwritingStyle } from '../../utils/handwritingVariation';
 
 interface VisualNotePageProps {
@@ -188,7 +189,6 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
                       <li
                         key={bidx}
                         className="text-base sm:text-lg text-[#1e3a8a] flex items-start gap-2.5 leading-snug"
-                        style={getHandwritingStyle(`${seedPrefix}_sec_bp_${sidx}_${bidx}`, 'subtle')}
                       >
                         <span className="text-[#172554] font-bold text-lg leading-none shrink-0 mt-0.5">
                           •
@@ -227,32 +227,29 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
           >
             <div className="text-center">
               <div
-                className="text-base sm:text-lg font-bold text-[#172554] mb-1"
+                className="text-base sm:text-lg font-bold text-[#172554] mb-1.5"
                 style={getHandwritingStyle(`${seedPrefix}_form_title`, 'heading')}
               >
                 {content.formula.title || 'Mathematical Formulation'}
               </div>
-              <div
-                className="text-2xl sm:text-3xl font-bold text-[#172554] py-2 tracking-wider font-mono sm:font-hand"
-                style={getHandwritingStyle(`${seedPrefix}_form_expr`, 'heading')}
-              >
-                {content.formula.expression}
+              <div className="py-2.5 my-1 overflow-x-auto max-w-full">
+                <MathFormula
+                  expression={content.formula.latex || content.formula.expression}
+                  className="text-xl sm:text-2xl font-bold text-[#172554]"
+                />
               </div>
               {content.formula.explanation && (
-                <p
-                  className="text-base sm:text-lg text-[#1e3a8a] mt-1.5"
-                  style={getHandwritingStyle(`${seedPrefix}_form_expl`, 'subtle')}
-                >
+                <p className="text-base sm:text-lg text-[#1e3a8a] mt-2">
                   {content.formula.explanation}
                 </p>
               )}
               {content.formula.variables && content.formula.variables.length > 0 && (
-                <div className="mt-3 pt-2 border-t border-dashed border-[#1e3a8a]/30 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm sm:text-base text-[#1e3a8a]">
+                <div className="mt-3 pt-2 border-t border-dashed border-[#1e3a8a]/30 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm sm:text-base text-[#1e3a8a]">
                   {content.formula.variables.map((v, vi) => (
-                    <div key={vi}>
-                      <span className="font-bold text-[#172554]">{v.symbol}: </span>
+                    <div key={vi} className="flex items-center gap-1">
+                      <span className="font-bold text-[#172554] font-mono">{v.symbol}:</span>
                       <span>{v.meaning}</span>
-                      {v.unit && <span className="text-[#1e3a8a]/70"> ({v.unit})</span>}
+                      {v.unit && <span className="text-[#1e3a8a]/70">({v.unit})</span>}
                     </div>
                   ))}
                 </div>
@@ -288,11 +285,10 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
                 {content.example.stepByStep.map((s, si) => (
                   <div
                     key={si}
-                    className="text-base sm:text-lg text-[#1e3a8a] flex items-start gap-2"
-                    style={getHandwritingStyle(`${seedPrefix}_ex_s_${si}`, 'subtle')}
+                    className="text-base sm:text-lg text-[#1e3a8a] flex items-start gap-2.5 py-0.5"
                   >
-                    <span className="font-bold text-[#172554] shrink-0">→</span>
-                    <span>{s}</span>
+                    <span className="font-bold text-[#172554] shrink-0 font-mono">→</span>
+                    <span className="leading-snug">{s}</span>
                   </div>
                 ))}
               </div>
@@ -314,7 +310,7 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
           <div className="my-5 space-y-3">
             {content.algorithm && content.algorithm.length > 0 && (
               <div>
-                <div className="inline-block mb-1">
+                <div className="inline-block mb-1.5">
                   <h4
                     className="text-lg sm:text-xl font-bold text-[#172554]"
                     style={getHandwritingStyle(`${seedPrefix}_algo_h`, 'heading')}
@@ -323,19 +319,29 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
                   </h4>
                   <HandUnderline seed={`${seedPrefix}_algo_u`} strokeWidth={1.4} strokeColor="#1e3a8a" />
                 </div>
-                <div className="space-y-1.5 pl-2 mt-1">
-                  {content.algorithm.map((step, idx) => (
-                    <div
-                      key={idx}
-                      className="text-base sm:text-lg text-[#1e3a8a] flex items-start gap-2"
-                      style={getHandwritingStyle(`${seedPrefix}_algo_st_${idx}`, 'subtle')}
-                    >
-                      <span className="font-bold text-[#172554] shrink-0">
-                        Step {step.stepNumber}:
-                      </span>
-                      <span>{step.instruction}</span>
-                    </div>
-                  ))}
+                <div className="space-y-2 mt-1.5">
+                  {content.algorithm.map((step, idx) => {
+                    const stepText = step.instruction || step.action || '';
+                    const stepNote = step.note || step.explanation || '';
+                    return (
+                      <div
+                        key={idx}
+                        className="text-base sm:text-lg text-[#1e3a8a] flex items-start gap-2.5 p-2 rounded bg-blue-50/40 border border-blue-100/80"
+                      >
+                        <span className="font-bold text-[#172554] shrink-0 bg-blue-100 text-blue-900 px-2 py-0.5 rounded text-xs sm:text-sm tracking-wide">
+                          Step {step.stepNumber || idx + 1}:
+                        </span>
+                        <div className="flex-1">
+                          <span className="font-semibold text-[#172554]">{stepText}</span>
+                          {stepNote && (
+                            <div className="text-sm sm:text-base text-[#1e3a8a]/85 mt-0.5">
+                              {stepNote}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -344,10 +350,13 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
               <HandwrittenBox
                 seed={`${seedPrefix}_pseudo_box`}
                 className="my-3"
-                padding="p-3 sm:p-4"
+                padding="p-3.5 sm:p-4 pb-4 sm:pb-5"
               >
+                <div className="text-xs font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 border-b border-slate-200 pb-1">
+                  Pseudocode Implementation
+                </div>
                 <pre
-                  className="font-mono text-sm sm:text-base text-[#172554] overflow-x-auto leading-relaxed whitespace-pre-wrap"
+                  className="font-mono text-sm sm:text-base text-[#172554] overflow-x-auto leading-relaxed whitespace-pre-wrap py-1"
                 >
                   {content.pseudocode}
                 </pre>
@@ -358,13 +367,18 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
 
         {/* 9. Complexity Summary (if present) */}
         {content.complexity && (
-          <div className="my-4">
+          <div className="my-4 p-2.5 bg-blue-50/50 rounded-md border border-blue-100">
             <span className="font-bold text-base sm:text-lg text-[#172554]">
-              Complexity:
+              Complexity Analysis:
             </span>{' '}
             <span className="text-base sm:text-lg text-[#1e3a8a]">
               Time: {content.complexity.timeWorst || content.complexity.timeAverage} | Space: {content.complexity.space}
             </span>
+            {content.complexity.explanation && (
+              <p className="text-sm sm:text-base text-[#1e3a8a]/85 mt-1">
+                {content.complexity.explanation}
+              </p>
+            )}
           </div>
         )}
 
@@ -376,14 +390,13 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
                 <span className="font-bold text-base sm:text-lg text-[#172554]">
                   Key Advantages:
                 </span>
-                <ul className="space-y-1 pl-2">
+                <ul className="space-y-1.5 pl-1 mt-1">
                   {content.advantages.map((adv, ai) => (
                     <li
                       key={ai}
-                      className="text-base sm:text-lg text-[#1e3a8a] flex items-start gap-2"
-                      style={getHandwritingStyle(`${seedPrefix}_adv_${ai}`, 'subtle')}
+                      className="text-base sm:text-lg text-[#1e3a8a] flex items-start gap-2 leading-snug"
                     >
-                      <span className="text-[#172554] font-bold">✓</span>
+                      <span className="text-emerald-700 font-bold shrink-0">✓</span>
                       <span>{adv}</span>
                     </li>
                   ))}
@@ -396,14 +409,13 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
                 <span className="font-bold text-base sm:text-lg text-[#172554]">
                   Limitations / Trade-offs:
                 </span>
-                <ul className="space-y-1 pl-2">
+                <ul className="space-y-1.5 pl-1 mt-1">
                   {content.limitations.map((lim, li) => (
                     <li
                       key={li}
-                      className="text-base sm:text-lg text-[#1e3a8a] flex items-start gap-2"
-                      style={getHandwritingStyle(`${seedPrefix}_lim_${li}`, 'subtle')}
+                      className="text-base sm:text-lg text-[#1e3a8a] flex items-start gap-2 leading-snug"
                     >
-                      <span className="text-[#172554] font-bold">✗</span>
+                      <span className="text-rose-700 font-bold shrink-0">✗</span>
                       <span>{lim}</span>
                     </li>
                   ))}
@@ -416,41 +428,48 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
 
       {/* Footer: Hand-Drawn Functional Note Box for Key Takeaways / Exam Tips */}
       <div className="w-full mt-6 pt-3 border-t border-[#1e3a8a]/20">
-        {(content.keyPoints?.length || content.examTips?.length) ? (
+        {(content.keyPoints?.length || content.quickTakeaways?.length || content.examTips?.length) ? (
           <HandwrittenBox
             seed={`${seedPrefix}_footer_box`}
             className="my-1"
             padding="p-3.5 sm:p-4"
           >
-            <div className="space-y-2">
-              {content.keyPoints && content.keyPoints.length > 0 && (
+            <div className="space-y-2.5">
+              {((content.keyPoints && content.keyPoints.length > 0) || (content.quickTakeaways && content.quickTakeaways.length > 0)) && (
                 <div>
                   <span className="font-bold text-base sm:text-lg text-[#172554]">
                     Key Takeaways:
                   </span>
-                  <ul className="space-y-1 pl-2 mt-1">
-                    {content.keyPoints.slice(0, 3).map((kp, kpi) => (
-                      <li
-                        key={kpi}
-                        className="text-base sm:text-lg text-[#1e3a8a] flex items-start gap-2"
-                        style={getHandwritingStyle(`${seedPrefix}_kp_${kpi}`, 'subtle')}
-                      >
-                        <span className="text-[#172554] font-bold">•</span>
-                        <span>{kp.point}</span>
-                      </li>
-                    ))}
+                  <ul className="space-y-1.5 pl-2 mt-1.5">
+                    {content.keyPoints && content.keyPoints.length > 0
+                      ? content.keyPoints.slice(0, 4).map((kp, kpi) => (
+                          <li
+                            key={kpi}
+                            className="text-base sm:text-lg text-[#1e3a8a] flex items-start gap-2.5 leading-snug"
+                          >
+                            <span className="text-[#172554] font-bold shrink-0 mt-0.5">•</span>
+                            <span>{kp.point}</span>
+                          </li>
+                        ))
+                      : content.quickTakeaways?.slice(0, 4).map((qt, qti) => (
+                          <li
+                            key={qti}
+                            className="text-base sm:text-lg text-[#1e3a8a] flex items-start gap-2.5 leading-snug"
+                          >
+                            <span className="text-[#172554] font-bold shrink-0 mt-0.5">•</span>
+                            <span>{qt}</span>
+                          </li>
+                        ))}
                   </ul>
                 </div>
               )}
 
               {content.examTips && content.examTips.length > 0 && content.examTips[0].tip && (
-                <div className="pt-1.5 border-t border-dashed border-[#1e3a8a]/30 text-base sm:text-lg text-[#1e3a8a]">
+                <div className="pt-2 border-t border-dashed border-[#1e3a8a]/30 text-base sm:text-lg text-[#1e3a8a]">
                   <span className="font-bold text-[#172554]">Exam Tip: </span>
-                  <span style={getHandwritingStyle(`${seedPrefix}_exam_tip`, 'subtle')}>
-                    {content.examTips[0].tip}
-                  </span>
+                  <span>{content.examTips[0].tip}</span>
                   {content.examTips[0].mnemonic && (
-                    <div className="mt-1 text-sm sm:text-base font-bold text-[#172554]">
+                    <div className="mt-1 text-sm sm:text-base font-bold text-[#172554] bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded inline-block">
                       Mnemonic: {content.examTips[0].mnemonic}
                     </div>
                   )}

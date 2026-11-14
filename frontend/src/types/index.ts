@@ -72,9 +72,11 @@ export interface Section {
 
 export interface AlgorithmStep {
   stepNumber: number;
-  instruction: string;
+  instruction?: string;
+  action?: string;
   codeSnippet?: string;
   note?: string;
+  explanation?: string;
 }
 
 export interface Example {
@@ -95,6 +97,7 @@ export interface FormulaVariable {
 export interface Formula {
   title: string;
   expression: string;
+  latex?: string;
   explanation?: string;
   variables?: FormulaVariable[];
   applicationExample?: string;
