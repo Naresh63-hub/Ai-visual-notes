@@ -1,5 +1,5 @@
 import React from 'react';
-import { PageContent, NoteStyle } from '../../types';
+import { PageContent, NoteStyle, PaperStyle } from '../../types';
 import { DiagramRenderer } from './DiagramRenderer';
 import { HandUnderline } from '../handwritten/HandUnderline';
 import { HandwrittenBox } from '../handwritten/HandwrittenBox';
@@ -10,13 +10,40 @@ import { getHandwritingStyle } from '../../utils/handwritingVariation';
 interface VisualNotePageProps {
   content: PageContent;
   style: NoteStyle;
+  paperStyle?: PaperStyle;
   pageNumber: number;
   totalPages: number;
 }
 
+const renderWithHighlights = (text: string, highlights?: string[]) => {
+  if (!highlights || highlights.length === 0 || !text) return text;
+  try {
+    const validHighlights = highlights.filter((h) => h && h.trim().length > 1);
+    if (validHighlights.length === 0) return text;
+
+    const escaped = validHighlights.map((h) => h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const regex = new RegExp(`(${escaped})`, 'gi');
+    const parts = text.split(regex);
+
+    return parts.map((part, i) => {
+      const isMatch = validHighlights.some((h) => h.toLowerCase() === part.toLowerCase());
+      return isMatch ? (
+        <span key={i} className="hl-yellow font-semibold text-[#172554]">
+          {part}
+        </span>
+      ) : (
+        part
+      );
+    });
+  } catch {
+    return text;
+  }
+};
+
 export const VisualNotePage: React.FC<VisualNotePageProps> = ({
   content,
   style,
+  paperStyle = 'plain',
   pageNumber,
   totalPages,
 }) => {
@@ -25,8 +52,8 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
   return (
     <div
       id={`visual-note-page-${pageNumber}`}
-      className="a4-page-container relative p-8 sm:p-14 bg-white border border-slate-200/80 shadow-page overflow-hidden flex flex-col justify-between font-hand text-[#172554]"
-      style={{ minHeight: '1140px', backgroundColor: '#ffffff' }}
+      className={`a4-page-container paper-${paperStyle} relative p-8 sm:p-14 border border-slate-200/80 shadow-page overflow-hidden flex flex-col justify-between font-hand text-[#172554]`}
+      style={{ minHeight: '1140px' }}
     >
       {/* Top Header & Content Flow */}
       <div className="w-full">
@@ -179,7 +206,7 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
                     className="text-lg sm:text-xl text-[#1e3a8a] leading-relaxed"
                     style={getHandwritingStyle(`${seedPrefix}_sec_c_${sidx}`, 'normal')}
                   >
-                    {sec.content}
+                    {renderWithHighlights(sec.content, sec.highlights)}
                   </p>
                 )}
 
@@ -465,11 +492,20 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
               )}
 
               {content.examTips && content.examTips.length > 0 && content.examTips[0].tip && (
-                <div className="pt-2 border-t border-dashed border-[#1e3a8a]/30 text-base sm:text-lg text-[#1e3a8a]">
-                  <span className="font-bold text-[#172554]">Exam Tip: </span>
-                  <span>{content.examTips[0].tip}</span>
+                <div className="relative mt-3 p-3.5 sm:p-4 rounded-xl sticky-note-yellow text-[#78350f]">
+                  {/* Frosted Tape at top center */}
+                  <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-16 h-4 bg-white/70 backdrop-blur-xs border border-white/50 shadow-xs rotate-[-1deg] rounded-xs pointer-events-none" />
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-amber-900 text-xs tracking-wider uppercase bg-amber-200/70 px-2 py-0.5 rounded">
+                      💡 High-Yield Exam Tip:
+                    </span>
+                  </div>
+                  <div className="mt-1 text-base sm:text-lg text-amber-950 font-medium leading-snug">
+                    {content.examTips[0].tip}
+                  </div>
                   {content.examTips[0].mnemonic && (
-                    <div className="mt-1 text-sm sm:text-base font-bold text-[#172554] bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded inline-block">
+                    <div className="mt-2 text-sm sm:text-base font-bold text-amber-900 bg-amber-100/90 border border-amber-300/60 px-2.5 py-0.5 rounded inline-block shadow-2xs">
                       Mnemonic: {content.examTips[0].mnemonic}
                     </div>
                   )}

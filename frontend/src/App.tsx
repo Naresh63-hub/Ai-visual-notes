@@ -15,11 +15,14 @@ import { RegeneratePageModal } from './components/viewer/RegeneratePageModal';
 import { PageEditorModal } from './components/viewer/PageEditorModal';
 import { HistoryDrawer } from './components/history/HistoryDrawer';
 import { AuthModal } from './components/auth/AuthModal';
+import { FlashcardsModal } from './components/study/FlashcardsModal';
+import { copyMarkdownToClipboard, downloadMarkdownFile } from './utils/markdownExport';
 
 import {
   NoteDocument,
   NotePage,
   NoteStyle,
+  PaperStyle,
   PageContent,
   User,
 } from './types';
@@ -46,7 +49,32 @@ export function App() {
   const [isRegenerateOpen, setIsRegenerateOpen] = useState(false);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isFlashcardsOpen, setIsFlashcardsOpen] = useState(false);
+  const [paperStyle, setPaperStyle] = useState<PaperStyle>(() => {
+    return (localStorage.getItem('preferred_paper_style') as PaperStyle) || 'plain';
+  });
   const [recentDocuments, setRecentDocuments] = useState<NoteDocument[]>([]);
+
+  const handlePaperStyleChange = (style: PaperStyle) => {
+    setPaperStyle(style);
+    localStorage.setItem('preferred_paper_style', style);
+  };
+
+  const handleCopyMarkdown = async () => {
+    if (!currentDocument) return;
+    const ok = await copyMarkdownToClipboard(currentDocument);
+    if (ok) {
+      addToast('success', '✓ Copied notes to clipboard as Markdown!');
+    } else {
+      addToast('error', 'Failed to copy Markdown');
+    }
+  };
+
+  const handleDownloadMarkdown = () => {
+    if (!currentDocument) return;
+    downloadMarkdownFile(currentDocument);
+    addToast('success', '✓ Downloaded notes as .md file!');
+  };
 
   // Toasts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -375,6 +403,11 @@ export function App() {
               onPageChange={(p) => setCurrentPageIndex(p - 1)}
               zoom={zoom}
               onZoomChange={setZoom}
+              paperStyle={paperStyle}
+              onPaperStyleChange={handlePaperStyleChange}
+              onOpenFlashcards={() => setIsFlashcardsOpen(true)}
+              onCopyMarkdown={handleCopyMarkdown}
+              onDownloadMarkdown={handleDownloadMarkdown}
               onOpenRegenerate={() => setIsRegenerateOpen(true)}
               onOpenEditor={() => setIsEditorOpen(true)}
               onDownloadPdf={() => handleDownloadPdf()}
@@ -399,6 +432,7 @@ export function App() {
                       <VisualNotePage
                         content={page.content}
                         style="Handwritten"
+                        paperStyle={paperStyle}
                         pageNumber={page.pageNumber}
                         totalPages={currentDocument.pages.length}
                       />
@@ -472,6 +506,13 @@ export function App() {
         onLogin={handleLogin}
         onRegister={handleRegister}
         isLoading={isAuthLoading}
+      />
+
+      {/* Active Recall Flashcards Modal */}
+      <FlashcardsModal
+        isOpen={isFlashcardsOpen}
+        onClose={() => setIsFlashcardsOpen(false)}
+        document={currentDocument}
       />
     </div>
   );

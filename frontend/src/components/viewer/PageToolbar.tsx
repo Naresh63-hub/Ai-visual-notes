@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Download,
   Share2,
@@ -9,8 +9,13 @@ import {
   ChevronLeft,
   ChevronRight,
   FileImage,
-  ArrowLeft
+  ArrowLeft,
+  BookOpen,
+  FileText,
+  Copy,
+  Check
 } from 'lucide-react';
+import { PaperStyle } from '../../types';
 
 interface PageToolbarProps {
   currentPage: number;
@@ -19,6 +24,11 @@ interface PageToolbarProps {
   onPageChange: (page: number) => void;
   zoom: number;
   onZoomChange: (zoom: number) => void;
+  paperStyle: PaperStyle;
+  onPaperStyleChange: (style: PaperStyle) => void;
+  onOpenFlashcards: () => void;
+  onCopyMarkdown: () => void;
+  onDownloadMarkdown: () => void;
   onOpenRegenerate: () => void;
   onOpenEditor: () => void;
   onDownloadPdf: () => void;
@@ -35,6 +45,11 @@ export const PageToolbar: React.FC<PageToolbarProps> = ({
   onPageChange,
   zoom,
   onZoomChange,
+  paperStyle,
+  onPaperStyleChange,
+  onOpenFlashcards,
+  onCopyMarkdown,
+  onDownloadMarkdown,
   onOpenRegenerate,
   onOpenEditor,
   onDownloadPdf,
@@ -43,6 +58,27 @@ export const PageToolbar: React.FC<PageToolbarProps> = ({
   onBack,
   isExporting,
 }) => {
+  const [isMdMenuOpen, setIsMdMenuOpen] = useState(false);
+  const [isCopied, setIsCopied] = useState(false);
+  const mdMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (mdMenuRef.current && !mdMenuRef.current.contains(e.target as Node)) {
+        setIsMdMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handleClickOutside);
+    return () => window.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleCopyClick = () => {
+    onCopyMarkdown();
+    setIsCopied(true);
+    setTimeout(() => setIsCopied(false), 2000);
+    setIsMdMenuOpen(false);
+  };
+
   return (
     <div className="sticky top-16 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 py-2.5 px-4 shadow-xs">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
@@ -58,13 +94,13 @@ export const PageToolbar: React.FC<PageToolbarProps> = ({
           </button>
 
           {topicTitle && (
-            <span className="text-sm font-bold text-slate-800 max-w-[200px] sm:max-w-[320px] truncate">
+            <span className="text-sm font-bold text-slate-800 max-w-[180px] sm:max-w-[280px] truncate">
               {topicTitle}
             </span>
           )}
 
           {totalPages > 1 && (
-            <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 ml-2">
+            <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 ml-1">
               <button
                 onClick={() => onPageChange(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1}
@@ -90,39 +126,139 @@ export const PageToolbar: React.FC<PageToolbarProps> = ({
           )}
         </div>
 
-        {/* Center: Zoom Controls */}
-        <div className="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
-          <button
-            onClick={() => onZoomChange(Math.max(50, zoom - 15))}
-            className="p-1 text-slate-600 hover:text-slate-900 rounded"
-            title="Zoom Out"
-          >
-            <ZoomOut className="w-3.5 h-3.5" />
-          </button>
+        {/* Center: Paper Style & Zoom */}
+        <div className="flex items-center gap-2">
+          {/* Paper Style Selector */}
+          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-medium">
+            <button
+              onClick={() => onPaperStyleChange('plain')}
+              className={`px-2 py-1 rounded transition-colors ${
+                paperStyle === 'plain'
+                  ? 'bg-white font-bold text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+              title="Plain White Paper"
+            >
+              Plain
+            </button>
+            <button
+              onClick={() => onPaperStyleChange('ruled')}
+              className={`px-2 py-1 rounded transition-colors ${
+                paperStyle === 'ruled'
+                  ? 'bg-white font-bold text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+              title="College Ruled Notebook"
+            >
+              Ruled
+            </button>
+            <button
+              onClick={() => onPaperStyleChange('grid')}
+              className={`px-2 py-1 rounded transition-colors ${
+                paperStyle === 'grid'
+                  ? 'bg-white font-bold text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+              title="Engineering Quad Grid"
+            >
+              Grid
+            </button>
+            <button
+              onClick={() => onPaperStyleChange('dots')}
+              className={`px-2 py-1 rounded transition-colors ${
+                paperStyle === 'dots'
+                  ? 'bg-white font-bold text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+              title="Bullet Dot Grid"
+            >
+              Dots
+            </button>
+            <button
+              onClick={() => onPaperStyleChange('chalkboard')}
+              className={`px-2 py-1 rounded transition-colors ${
+                paperStyle === 'chalkboard'
+                  ? 'bg-slate-900 font-bold text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+              title="Dark Chalkboard Mode"
+            >
+              Dark
+            </button>
+          </div>
 
-          <span className="text-[11px] font-bold text-slate-700 w-12 text-center">
-            {zoom}%
-          </span>
-
-          <button
-            onClick={() => onZoomChange(Math.min(150, zoom + 15))}
-            className="p-1 text-slate-600 hover:text-slate-900 rounded"
-            title="Zoom In"
-          >
-            <ZoomIn className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            onClick={() => onZoomChange(100)}
-            className="p-1 text-slate-500 hover:text-slate-800 rounded ml-1 text-[10px] font-semibold"
-            title="Reset Zoom"
-          >
-            100%
-          </button>
+          {/* Zoom Controls */}
+          <div className="hidden lg:flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <button
+              onClick={() => onZoomChange(Math.max(50, zoom - 15))}
+              className="p-1 text-slate-600 hover:text-slate-900 rounded"
+              title="Zoom Out"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+            <span className="text-[11px] font-bold text-slate-700 w-10 text-center">
+              {zoom}%
+            </span>
+            <button
+              onClick={() => onZoomChange(Math.min(150, zoom + 15))}
+              className="p-1 text-slate-600 hover:text-slate-900 rounded"
+              title="Zoom In"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         {/* Right: Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Flashcards Study Button */}
+          <button
+            onClick={onOpenFlashcards}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-all shadow-2xs active:scale-95"
+            title="Study notes as interactive flashcards"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Flashcards</span>
+          </button>
+
+          {/* Markdown Export Dropdown */}
+          <div className="relative" ref={mdMenuRef}>
+            <button
+              onClick={() => setIsMdMenuOpen((prev) => !prev)}
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+              title="Export as Markdown for Notion / Obsidian"
+            >
+              <FileText className="w-3.5 h-3.5 text-slate-600" />
+              <span className="hidden sm:inline">Markdown</span>
+            </button>
+
+            {isMdMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-48 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50 text-xs">
+                <button
+                  onClick={handleCopyClick}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-100 rounded-lg font-medium transition-colors text-left"
+                >
+                  {isCopied ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 text-slate-500" />
+                  )}
+                  <span>{isCopied ? 'Copied to Clipboard!' : 'Copy to Notion / MD'}</span>
+                </button>
+                <button
+                  onClick={() => {
+                    onDownloadMarkdown();
+                    setIsMdMenuOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-100 rounded-lg font-medium transition-colors text-left"
+                >
+                  <Download className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Download .md File</span>
+                </button>
+              </div>
+            )}
+          </div>
+
           <button
             onClick={onOpenRegenerate}
             className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
