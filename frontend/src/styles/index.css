@@ -10,31 +10,43 @@
   }
 }
 
-/* Handwritten Font Hierarchy & Dark Blue Ink */
+/* Handwritten Font Hierarchy & Semantic Multi-Ink Palette */
 .font-hand {
   font-family: 'Patrick Hand', 'Kalam', 'Caveat', cursive, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.ink-dark-blue {
-  color: #172554;
-}
-
-.ink-body-blue {
-  color: #1e3a8a;
-}
-
-/* Base White A4 Paper Container */
 .a4-page-container {
+  --ink-title: #1e3a8a;       /* Deep Royal Blue pen */
+  --ink-crimson: #9f1239;     /* Maroon / Crimson heading pen */
+  --ink-blue: #1d4ed8;        /* Bright Royal Blue lead-in / key term pen */
+  --ink-green: #047857;       /* Forest Emerald pen for examples & checks */
+  --ink-purple: #6d28d9;      /* Indigo / Violet pen for formulas */
+  --ink-body: #1e293b;        /* Crisp Charcoal Black gel pen */
+  --ink-muted: #475569;       /* Soft slate pen */
+
   width: 100%;
   max-width: 820px;
   min-height: 1140px;
   margin-left: auto;
   margin-right: auto;
+  color: var(--ink-body);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
   transition: background-color 0.25s ease, color 0.25s ease;
 }
+
+/* Semantic Multi-Ink Utility Classes */
+.ink-title { color: var(--ink-title); }
+.ink-crimson { color: var(--ink-crimson); }
+.ink-blue { color: var(--ink-blue); }
+.ink-green { color: var(--ink-green); }
+.ink-purple { color: var(--ink-purple); }
+.ink-body { color: var(--ink-body); }
+.ink-muted { color: var(--ink-muted); }
+
+.ink-dark-blue { color: var(--ink-title); }
+.ink-body-blue { color: var(--ink-body); }
 
 /* ===================================================
    Paper Styles (Realistic Student Notebooks)
@@ -45,7 +57,14 @@
   background-color: #ffffff;
 }
 
-/* 2. College Ruled Paper (Light blue horizontal lines + pink left margin) */
+/* 2. Warm Cream Exam Sheet (Authentic Ballpoint Paper) */
+.paper-cream {
+  background-color: #fcfaf2;
+  background-image: radial-gradient(circle at center, rgba(255, 255, 255, 0.65) 60%, rgba(226, 217, 195, 0.28) 100%);
+  box-shadow: inset 0 0 28px rgba(180, 165, 130, 0.14), 0 8px 30px rgba(0, 0, 0, 0.09);
+}
+
+/* 3. College Ruled Paper (Light blue horizontal lines + pink left margin) */
 .paper-ruled {
   background-color: #ffffff;
   background-image: repeating-linear-gradient(
@@ -57,7 +76,7 @@
   border-left: 4px double #fca5a5 !important;
 }
 
-/* 3. Engineering & Math Quad Grid Paper */
+/* 4. Engineering & Math Quad Grid Paper */
 .paper-grid {
   background-color: #ffffff;
   background-image: 
@@ -66,40 +85,37 @@
   background-size: 24px 24px;
 }
 
-/* 4. Dot Grid Paper (Bullet Journal) */
+/* 5. Dot Grid Paper (Bullet Journal) */
 .paper-dots {
   background-color: #ffffff;
   background-image: radial-gradient(rgba(148, 163, 184, 0.5) 1.2px, transparent 1.2px);
   background-size: 22px 22px;
 }
 
-/* 5. Chalkboard / Dark Study Mode */
+/* 6. Chalkboard / Dark Study Mode */
 .paper-chalkboard {
+  --ink-title: #93c5fd;       /* Sky Blue chalk */
+  --ink-crimson: #fda4af;     /* Coral Rose chalk */
+  --ink-blue: #60a5fa;        /* Bright Blue chalk */
+  --ink-green: #6ee7b7;       /* Mint Green chalk */
+  --ink-purple: #c4b5fd;      /* Lavender chalk */
+  --ink-body: #e2e8f0;        /* Chalk White */
+  --ink-muted: #94a3b8;
+
   background-color: #0f172a !important;
-  color: #f1f5f9 !important;
-}
-
-.paper-chalkboard .ink-dark-blue,
-.paper-chalkboard h1,
-.paper-chalkboard h2,
-.paper-chalkboard h3,
-.paper-chalkboard h4 {
-  color: #f8fafc !important;
-}
-
-.paper-chalkboard .ink-body-blue,
-.paper-chalkboard p,
-.paper-chalkboard li,
-.paper-chalkboard span {
-  color: #cbd5e1 !important;
-}
-
-.paper-chalkboard svg path {
-  stroke: #93c5fd !important;
+  color: var(--ink-body) !important;
 }
 
 .paper-chalkboard .katex {
   color: #f8fafc !important;
+}
+
+.paper-chalkboard .handwritten-box-svg path {
+  stroke: #93c5fd !important;
+}
+
+.paper-chalkboard .hl-yellow {
+  color: #0f172a !important;
 }
 
 /* ===================================================
@@ -107,29 +123,29 @@
    =================================================== */
 .hl-yellow {
   background: linear-gradient(104deg, rgba(254, 240, 138, 0.65) 0%, rgba(254, 240, 138, 0.85) 45%, rgba(254, 240, 138, 0.6) 100%);
-  padding: 0.12em 0.35em;
+  padding: 0.08em 0.32em;
   border-radius: 0.3em 0.15em 0.35em 0.1em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  color: inherit;
+  color: #0f172a;
 }
 
 .hl-cyan {
   background: linear-gradient(104deg, rgba(165, 243, 252, 0.65) 0%, rgba(165, 243, 252, 0.85) 45%, rgba(165, 243, 252, 0.6) 100%);
-  padding: 0.12em 0.35em;
+  padding: 0.08em 0.32em;
   border-radius: 0.3em 0.15em 0.35em 0.1em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  color: inherit;
+  color: #0f172a;
 }
 
 .hl-green {
   background: linear-gradient(104deg, rgba(187, 247, 208, 0.65) 0%, rgba(187, 247, 208, 0.85) 45%, rgba(187, 247, 208, 0.6) 100%);
-  padding: 0.12em 0.35em;
+  padding: 0.08em 0.32em;
   border-radius: 0.3em 0.15em 0.35em 0.1em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  color: inherit;
+  color: #0f172a;
 }
 
 /* ===================================================
@@ -139,7 +155,7 @@
   background-color: #fef08a;
   border: 1px solid #fde047;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.06), 2px 6px 12px rgba(180, 83, 9, 0.12);
-  transform: rotate(-0.6deg);
+  transform: rotate(-0.5deg);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 

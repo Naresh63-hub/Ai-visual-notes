@@ -153,12 +153,12 @@ public class DiagramEngine {
     // High-Resolution Educational SVG Generators
 
     private String generateBinarySearchDetailedSvg() {
-        return "<svg viewBox=\"0 0 620 180\" xmlns=\"http://www.w3.org/2000/svg\" class=\"w-full h-auto\">" +
-                "<rect width=\"620\" height=\"180\" rx=\"10\" fill=\"#fefce8\" stroke=\"#fef08a\" stroke-width=\"2\"/>" +
+        return "<svg viewBox=\"0 0 700 185\" xmlns=\"http://www.w3.org/2000/svg\" class=\"w-full h-auto\">" +
+                "<rect width=\"700\" height=\"185\" rx=\"10\" fill=\"#fefce8\" stroke=\"#fef08a\" stroke-width=\"2\"/>" +
                 // Target banner
                 "<g transform=\"translate(20, 12)\">" +
-                "  <rect x=\"0\" y=\"0\" width=\"580\" height=\"24\" rx=\"4\" fill=\"#fef08a\" stroke=\"#ca8a04\"/>" +
-                "  <text x=\"290\" y=\"16\" font-family=\"'Patrick Hand', 'Caveat', cursive, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#854d0e\" text-anchor=\"middle\">Goal: Search for Key = 15 in Sorted Array A[0...6]</text>" +
+                "  <rect x=\"0\" y=\"0\" width=\"660\" height=\"24\" rx=\"4\" fill=\"#fef08a\" stroke=\"#ca8a04\"/>" +
+                "  <text x=\"330\" y=\"16\" font-family=\"'Patrick Hand', 'Caveat', cursive, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#854d0e\" text-anchor=\"middle\">Goal: Search for Key = 15 in Sorted Array A[0...6]</text>" +
                 "</g>" +
                 // Iteration 1
                 "<g transform=\"translate(30, 48)\">" +

@@ -341,13 +341,14 @@ public abstract class LlmContentProvider implements AIProvider {
                   ]
                 }
 
-                RULES FOR PEDAGOGICAL INTEGRITY:
+                RULES FOR PEDAGOGICAL INTEGRITY & CONTENT TEXTURE:
                 1. NO GENERIC FILLER: Do NOT use generic placeholder phrases like 'Governs state progression', 'Concept Architecture & Core Mechanics', 'Foundations & Rules', 'Verify consistency and units'.
-                2. DOMAIN RELEVANCE: Write actual, topic-specific formulas, laws, protocols, mechanisms, or definitions.
-                3. DEPTH & SECTION VOLUME: Scale depth appropriately for the requested totalPages. When totalPages >= 3, provide at least totalPages technical sections in "sections" (minimum 1 section per page), ensuring rich and comprehensive coverage without leaving any page sparse.
-                4. RELEVANCE ONLY: Do not output CS algorithms/pseudocode for physics, biology, or non-algorithmic topics.
-                5. STEP CLARITY: Each step in "algorithm" must contain both "instruction" (the action to perform) and "note" (the reason, formula, or edge-case handling).
-                6. MATH FORMULATION: Write standard clean LaTeX formulas (e.g. 'T(n) = T(n/2) + O(1)'). Do not omit fractions or parentheses.
+                2. RIGHT-ON-POINT CLARITY: Write crisp, exam-ready explanations. Keep "definition", "simpleExplanation", and section "content" tight (1-2 clear sentences, ~20-35 words max—never bloated multi-paragraph walls of text).
+                3. MULTI-INK SCANNABLE BULLETS: Format "bulletPoints" using crisp "Key Term: concise 6-14 word explanation" phrasing (e.g. "Hardware: Physical devices used to store and process data.") and include 2-4 exact important terms in "highlights" for visual highlighting.
+                4. STRICT RELEVANCE (NO FORCED SECTIONS): Only populate "formula", "comparisonTable", "algorithm", "pseudocode", "complexity", or "example" when genuinely relevant to the topic and domain. Set irrelevant fields to null (e.g., no algorithms/pseudocode/complexity for DBMS theory, biology, physics, or overview sheets).
+                5. DEPTH & SECTION VOLUME: Scale depth appropriately for the requested totalPages. When totalPages >= 3, provide at least totalPages technical sections in "sections" (minimum 1 section per page), ensuring rich coverage without overwhelming any single page.
+                6. STEP CLARITY: Each step in "algorithm" must contain both "instruction" (the action to perform) and "note" (the reason, formula, or edge-case handling).
+                7. MATH FORMULATION: Write standard clean LaTeX formulas (e.g. 'T(n) = T(n/2) + O(1)'). Do not omit fractions or parentheses.
                 """;
 
         String userPrompt = String.format(
@@ -425,7 +426,7 @@ public abstract class LlmContentProvider implements AIProvider {
                         - sections (Array of objects with heading, content, bulletPoints, highlights)
                         - comparisonTable (Object or null)
                         - formula (Object or null)
-                        - algorithm (Array of objects with stepNumber, action, explanation or null)
+                        - algorithm (Array of objects with stepNumber, instruction, note or null)
                         - pseudocode (String or null)
                         - example (Object with title, scenario, input, stepByStep, outputOrResult, takeaway or null)
                         - complexity (Object with timeComplexityBest, timeComplexityAverage, timeComplexityWorst, spaceComplexity, explanation or null)

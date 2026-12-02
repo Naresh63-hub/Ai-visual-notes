@@ -130,50 +130,26 @@ export const PageToolbar: React.FC<PageToolbarProps> = ({
         <div className="flex items-center gap-2">
           {/* Paper Style Selector */}
           <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-medium">
-            <button
-              onClick={() => onPaperStyleChange('plain')}
-              className={`px-2 py-1 rounded transition-colors ${
-                paperStyle === 'plain'
-                  ? 'bg-white font-bold text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-              title="Plain White Paper"
-            >
-              Plain
-            </button>
-            <button
-              onClick={() => onPaperStyleChange('ruled')}
-              className={`px-2 py-1 rounded transition-colors ${
-                paperStyle === 'ruled'
-                  ? 'bg-white font-bold text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-              title="College Ruled Notebook"
-            >
-              Ruled
-            </button>
-            <button
-              onClick={() => onPaperStyleChange('grid')}
-              className={`px-2 py-1 rounded transition-colors ${
-                paperStyle === 'grid'
-                  ? 'bg-white font-bold text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-              title="Engineering Quad Grid"
-            >
-              Grid
-            </button>
-            <button
-              onClick={() => onPaperStyleChange('dots')}
-              className={`px-2 py-1 rounded transition-colors ${
-                paperStyle === 'dots'
-                  ? 'bg-white font-bold text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-              title="Bullet Dot Grid"
-            >
-              Dots
-            </button>
+            {([
+              { id: 'plain', label: 'Plain', title: 'Plain White Paper' },
+              { id: 'cream', label: 'Cream', title: 'Warm Cream Notebook Sheet' },
+              { id: 'ruled', label: 'Ruled', title: 'College Ruled Notebook' },
+              { id: 'grid', label: 'Grid', title: 'Engineering Quad Grid' },
+              { id: 'dots', label: 'Dots', title: 'Bullet Dot Grid' },
+            ] as const).map((p) => (
+              <button
+                key={p.id}
+                onClick={() => onPaperStyleChange(p.id)}
+                className={`px-2 py-1 rounded transition-colors ${
+                  paperStyle === p.id
+                    ? 'bg-white font-bold text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+                title={p.title}
+              >
+                {p.label}
+              </button>
+            ))}
             <button
               onClick={() => onPaperStyleChange('chalkboard')}
               className={`px-2 py-1 rounded transition-colors ${

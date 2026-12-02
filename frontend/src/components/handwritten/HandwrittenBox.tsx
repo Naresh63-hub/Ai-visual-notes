@@ -16,7 +16,7 @@ export const HandwrittenBox: React.FC<HandwrittenBoxProps> = ({
   children,
   strokeColor = '#1e3a8a',
   strokeWidth = 1.6,
-  backgroundColor = '#ffffff',
+  backgroundColor = 'transparent',
   className = '',
   padding = 'p-4 sm:p-5',
 }) => {
@@ -51,7 +51,7 @@ export const HandwrittenBox: React.FC<HandwrittenBoxProps> = ({
     <div ref={containerRef} className={`relative my-4 ${className}`}>
       {/* Hand-drawn SVG border background */}
       <svg
-        className="absolute inset-0 w-full h-full pointer-events-none"
+        className="handwritten-box-svg absolute inset-0 w-full h-full pointer-events-none"
         viewBox={`-4 -4 ${dimensions.width + 8} ${dimensions.height + 8}`}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"

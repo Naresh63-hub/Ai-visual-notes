@@ -1,5 +1,5 @@
 export type NoteStyle = 'Handwritten' | 'Clean Digital' | 'Exam Notes' | 'Minimal' | 'Colorful Study Notes';
-export type PaperStyle = 'plain' | 'ruled' | 'grid' | 'dots' | 'chalkboard';
+export type PaperStyle = 'plain' | 'cream' | 'ruled' | 'grid' | 'dots' | 'chalkboard';
 
 export interface User {
   id: number;
