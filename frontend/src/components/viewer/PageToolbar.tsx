@@ -15,9 +15,11 @@ import {
   Copy,
   Check,
   Printer,
-  Type
+  Type,
+  PenTool,
+  LayoutTemplate
 } from 'lucide-react';
-import { PaperStyle, FontStyle } from '../../types';
+import { PaperStyle, FontStyle, NoteViewMode } from '../../types';
 
 interface PageToolbarProps {
   currentPage: number;
@@ -26,6 +28,8 @@ interface PageToolbarProps {
   onPageChange: (page: number) => void;
   zoom: number;
   onZoomChange: (zoom: number) => void;
+  viewMode: NoteViewMode;
+  onViewModeChange: (mode: NoteViewMode) => void;
   paperStyle: PaperStyle;
   onPaperStyleChange: (style: PaperStyle) => void;
   fontStyle: FontStyle;
@@ -50,6 +54,8 @@ export const PageToolbar: React.FC<PageToolbarProps> = ({
   onPageChange,
   zoom,
   onZoomChange,
+  viewMode,
+  onViewModeChange,
   paperStyle,
   onPaperStyleChange,
   fontStyle,
@@ -134,8 +140,36 @@ export const PageToolbar: React.FC<PageToolbarProps> = ({
           )}
         </div>
 
-        {/* Center: Paper Style & Zoom */}
-        <div className="flex items-center gap-2">
+        {/* Center: View Mode, Paper Style & Zoom */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Handwritten Ink Sheet vs Interactive Note Toggle */}
+          <div className="flex items-center bg-blue-50/90 p-0.5 rounded-lg border border-blue-200 text-xs font-medium">
+            <button
+              onClick={() => onViewModeChange('ink-sheet')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded transition-colors ${
+                viewMode === 'ink-sheet'
+                  ? 'bg-[#1e3a8a] font-bold text-white shadow-2xs'
+                  : 'text-[#1e3a8a] hover:bg-blue-100/70'
+              }`}
+              title="Realistic Pen-on-Paper Handwritten Image Sheet"
+            >
+              <PenTool className="w-3 h-3" />
+              <span>Ink Sheet</span>
+            </button>
+            <button
+              onClick={() => onViewModeChange('interactive')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded transition-colors ${
+                viewMode === 'interactive'
+                  ? 'bg-[#1e3a8a] font-bold text-white shadow-2xs'
+                  : 'text-[#1e3a8a] hover:bg-blue-100/70'
+              }`}
+              title="Interactive Editable Text & KaTeX View"
+            >
+              <LayoutTemplate className="w-3 h-3" />
+              <span>Interactive</span>
+            </button>
+          </div>
+
           {/* Paper Style Selector */}
           <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-medium">
             {([

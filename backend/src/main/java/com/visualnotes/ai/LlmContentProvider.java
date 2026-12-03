@@ -364,17 +364,17 @@ public abstract class LlmContentProvider implements AIProvider {
                   "domain": "DOMAIN_NAME",
                   "subdomain": "Subdomain",
                   "difficultyLevel": "Exam-Ready",
-                  "definition": "Precise, formal 1-2 sentence definition",
-                  "simpleExplanation": "Clear intuitive analogy or plain-English explanation",
-                  "purpose": "Why this concept is fundamental and where it is applied",
+                  "definition": "Direct, plain textbook-to-notebook 1-2 sentence introduction of what the topic is",
+                  "simpleExplanation": null,
+                  "purpose": null,
                   "sections": [
                     {
-                      "heading": "Specific Technical Section Heading",
-                      "badge": "Badge Name",
+                      "heading": "Natural Student Note Heading (e.g. 'What is ...?', 'Objectives of ...', 'Types of ...', 'Working Mechanism')",
+                      "badge": null,
                       "type": "concept|classification|comparison|process|example|formula|procedure",
-                      "content": "Rich explanatory paragraph directly teaching this concept.",
-                      "bulletPoints": ["Point 1 with clear explanation", "Point 2 with details"],
-                      "highlights": ["Key term 1", "Key term 2"]
+                      "content": "Concise 1-2 sentence plain explanation in natural class-note tone (null if bullets alone explain it cleanly).",
+                      "bulletPoints": ["Key Term: concise 6-14 word explanation"],
+                      "highlights": []
                     }
                   ],
                   "comparisonTable": {
@@ -427,15 +427,15 @@ public abstract class LlmContentProvider implements AIProvider {
                   ]
                 }
 
-                RULES FOR PEDAGOGICAL INTEGRITY & CONTENT TEXTURE:
-                1. NO GENERIC FILLER: Do NOT use generic placeholder phrases like 'Governs state progression', 'Concept Architecture & Core Mechanics', 'Foundations & Rules', 'Verify consistency and units'.
-                2. RIGHT-ON-POINT CLARITY: Write crisp, exam-ready explanations. Keep "definition", "simpleExplanation", and section "content" tight (1-2 clear sentences, ~20-35 words max—never bloated multi-paragraph walls of text).
-                3. MULTI-INK SCANNABLE BULLETS: Format "bulletPoints" using crisp "Key Term: concise 6-14 word explanation" phrasing (e.g. "Hardware: Physical devices used to store and process data.") and include 2-4 exact important terms in "highlights" for visual highlighting.
-                4. STRICT RELEVANCE (NO FORCED SECTIONS): Only populate "formula", "comparisonTable", "algorithm", "pseudocode", "complexity", or "example" when genuinely relevant to the topic and domain. Set irrelevant fields to null (e.g., no algorithms/pseudocode/complexity for DBMS theory, biology, physics, or overview sheets).
-                5. DEPTH & SECTION VOLUME: Scale depth appropriately for the requested totalPages. When totalPages >= 3, provide at least totalPages technical sections in "sections" (minimum 1 section per page), ensuring rich coverage without overwhelming any single page.
-                6. STEP CLARITY: Each step in "algorithm" must contain both "instruction" (the action to perform) and "note" (the reason, formula, or edge-case handling).
-                7. MATH FORMULATION: Write standard clean LaTeX formulas (e.g. 'T(n) = T(n/2) + O(1)'). Do not omit fractions or parentheses.
-                8. DYNAMIC DIAGRAM: Provide a topic-accurate "diagram" with 3-6 concise nodes and edges matching the concept's real structure (e.g. 'layers' for DBMS 3-Level Architecture or OSI, 'hierarchy' for classifications like Linear vs Non-Linear, 'flowchart' for step-by-step processes, 'cycle' for loops). Keep node labels short (2-5 words).
+                RULES FOR NATURAL STUDENT CLASS-NOTE STYLE & PEDAGOGY:
+                1. AUTHENTIC CLASS-NOTE TONE: Write like a neat university topper's handwritten class notes. Use plain, direct textbook-to-notebook phrasing (e.g. "A DBMS is a collection of programs that enables users to create and manage databases.").
+                2. NO CHEESY AI ANALOGIES OR FLUFF: Set "simpleExplanation" and "purpose" to null unless the user explicitly asks for an analogy. NEVER write metaphors like "Think of X as a digital librarian..." or "Imagine a busy restaurant...".
+                3. NATURAL HEADINGS: Use clean, direct student headings in "sections" (e.g. "What is DBMS?", "Objectives", "Advantages", "Components", "Types of DBMS", "Examples" — never artificial labels like "Concept Architecture" or "Foundations").
+                4. CRISP BULLETS: Write "bulletPoints" as short scannable lines or "Term: 5-12 word meaning" (e.g. "Hardware: Physical devices used to store and process data."). Keep each page clean (~250-380 words total per page).
+                5. STRICT RELEVANCE (NO FORCED BOXES): Set "formula", "comparisonTable", "algorithm", "pseudocode", "complexity", "example", and "examTips" to null unless genuinely needed for that specific topic. Overview sheets should NOT force comparison tables or exam tip boxes.
+                6. DEPTH & SECTION VOLUME: Provide 3-6 focused sections for 1-2 page notes (or at least totalPages + 2 sections for 3+ pages) so content fills pages cleanly without cramming.
+                7. STEP CLARITY & MATH: For algorithms, each step needs "instruction" + "note". For math, use clean LaTeX (e.g. 'T(n) = T(n/2) + O(1)').
+                8. DYNAMIC DIAGRAM: Include a concise topic-accurate "diagram" with 3-5 short nodes and edges ('layers', 'hierarchy', 'flowchart', 'cycle'). Keep node labels 2-4 words so it fits cleanly drawn in pen ink.
                 9. SYLLABUS & PAGE PLAN ADHERENCE: If the prompt specifies explicit modules, syllabus topics, or "Page N:" allocations, cover EVERY requested subtopic cleanly in "sections" in the requested order.
                 """;
 

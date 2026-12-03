@@ -1,6 +1,7 @@
 export type NoteStyle = 'Handwritten' | 'Clean Digital' | 'Exam Notes' | 'Minimal' | 'Colorful Study Notes';
 export type PaperStyle = 'plain' | 'cream' | 'ruled' | 'grid' | 'dots' | 'chalkboard';
 export type FontStyle = 'patrick' | 'kalam' | 'caveat' | 'sans';
+export type NoteViewMode = 'ink-sheet' | 'interactive';
 
 export interface User {
   id: number;

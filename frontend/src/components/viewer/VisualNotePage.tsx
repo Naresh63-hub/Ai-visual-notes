@@ -222,7 +222,7 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
                     className="text-lg sm:text-[19px] font-bold ink-blue"
                     style={getHandwritingStyle(`${seedPrefix}_def_h`, 'heading')}
                   >
-                    {defNumber}. Definition
+                    {defNumber}. Introduction
                   </h3>
                   <HandUnderline seed={`${seedPrefix}_def_u`} strokeWidth={1.3} strokeColor="currentColor" className="ink-blue" />
                 </div>
@@ -476,9 +476,9 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
         )}
       </div>
 
-      {/* Footer: Clean Key Takeaways & Exam Note */}
-      <div className="w-full mt-4 pt-2 border-t border-slate-200/80">
-        {(content.keyPoints?.length || content.quickTakeaways?.length || content.examTips?.length) ? (
+      {/* Footer: Clean Key Takeaways & Exam Note (only shown when present) */}
+      {(content.keyPoints?.length || content.quickTakeaways?.length || (content.examTips?.length && content.examTips[0]?.tip) || content.continuesOnNextPage) ? (
+        <div className="w-full mt-4 pt-2 border-t border-slate-200/80">
           <div className="space-y-1.5 text-[13.5px] sm:text-[14.5px]">
             {((content.keyPoints && content.keyPoints.length > 0) || (content.quickTakeaways && content.quickTakeaways.length > 0)) && (
               <div>
@@ -513,14 +513,14 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
               </div>
             )}
           </div>
-        ) : null}
 
-        {content.continuesOnNextPage && (
-          <div className="text-right text-xs sm:text-sm font-semibold ink-blue mt-1">
-            Continued on next page →
-          </div>
-        )}
-      </div>
+          {content.continuesOnNextPage && (
+            <div className="text-right text-xs sm:text-sm font-semibold ink-blue mt-1">
+              Continued on next page →
+            </div>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 };

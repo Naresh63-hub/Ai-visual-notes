@@ -10,6 +10,7 @@ import {
 import { HeroPromptInput } from './components/home/HeroPromptInput';
 import { RecentNotesList } from './components/home/RecentNotesList';
 import { VisualNotePage } from './components/viewer/VisualNotePage';
+import { HandwrittenSheetCanvas } from './components/viewer/HandwrittenSheetCanvas';
 import { PageToolbar } from './components/viewer/PageToolbar';
 import { RegeneratePageModal } from './components/viewer/RegeneratePageModal';
 import { PageEditorModal } from './components/viewer/PageEditorModal';
@@ -24,6 +25,7 @@ import {
   NoteStyle,
   PaperStyle,
   FontStyle,
+  NoteViewMode,
   PageContent,
   User,
 } from './types';
@@ -52,10 +54,13 @@ export function App() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isFlashcardsOpen, setIsFlashcardsOpen] = useState(false);
   const [paperStyle, setPaperStyle] = useState<PaperStyle>(() => {
-    return (localStorage.getItem('preferred_paper_style') as PaperStyle) || 'plain';
+    return (localStorage.getItem('preferred_paper_style') as PaperStyle) || 'cream';
   });
   const [fontStyle, setFontStyle] = useState<FontStyle>(() => {
-    return (localStorage.getItem('preferred_font_style') as FontStyle) || 'patrick';
+    return (localStorage.getItem('preferred_font_style') as FontStyle) || 'kalam';
+  });
+  const [viewMode, setViewMode] = useState<NoteViewMode>(() => {
+    return (localStorage.getItem('preferred_view_mode') as NoteViewMode) || 'ink-sheet';
   });
   const [recentDocuments, setRecentDocuments] = useState<NoteDocument[]>([]);
 
@@ -67,6 +72,11 @@ export function App() {
   const handleFontStyleChange = (font: FontStyle) => {
     setFontStyle(font);
     localStorage.setItem('preferred_font_style', font);
+  };
+
+  const handleViewModeChange = (mode: NoteViewMode) => {
+    setViewMode(mode);
+    localStorage.setItem('preferred_view_mode', mode);
   };
 
   const handlePrintPdf = () => {
@@ -282,6 +292,18 @@ export function App() {
       let renderedCount = 0;
 
       for (let i = 0; i < totalP; i++) {
+        // Direct high-res canvas export when in Ink Sheet mode (exact A4 ratio, zero DOM artifacts!)
+        if (viewMode === 'ink-sheet') {
+          const sheetCanvas = document.getElementById(`ink-sheet-canvas-${i + 1}`) as HTMLCanvasElement | null;
+          if (sheetCanvas) {
+            const imgData = sheetCanvas.toDataURL('image/jpeg', 0.96);
+            if (renderedCount > 0) pdf.addPage();
+            pdf.addImage(imgData, 'JPEG', 0, 0, a4W, a4H);
+            renderedCount++;
+            continue;
+          }
+        }
+
         const pageEl = document.getElementById(`visual-note-page-${i + 1}`);
         if (pageEl) {
           const canvas = await html2canvas(pageEl, {
@@ -356,6 +378,19 @@ export function App() {
   // PNG Image Export
   const handleDownloadPng = async () => {
     const pageNum = currentPageIndex + 1;
+
+    if (viewMode === 'ink-sheet') {
+      const sheetCanvas = document.getElementById(`ink-sheet-canvas-${pageNum}`) as HTMLCanvasElement | null;
+      if (sheetCanvas) {
+        const link = document.createElement('a');
+        link.download = `${currentDocument?.title || 'Note'}_Handwritten_Page_${pageNum}.png`;
+        link.href = sheetCanvas.toDataURL('image/png');
+        link.click();
+        addToast('success', `✓ Downloaded Handwritten Page ${pageNum} as PNG!`);
+        return;
+      }
+    }
+
     const pageEl = document.getElementById(`visual-note-page-${pageNum}`);
     if (!pageEl) return;
 
@@ -473,6 +508,8 @@ export function App() {
               onPageChange={(p) => setCurrentPageIndex(p - 1)}
               zoom={zoom}
               onZoomChange={setZoom}
+              viewMode={viewMode}
+              onViewModeChange={handleViewModeChange}
               paperStyle={paperStyle}
               onPaperStyleChange={handlePaperStyleChange}
               fontStyle={fontStyle}
@@ -502,14 +539,23 @@ export function App() {
                       key={page.id || idx}
                       className={`${idx === currentPageIndex || zoom <= 75 || isExporting ? 'block' : 'hidden'} print:block`}
                     >
-                      <VisualNotePage
-                        content={page.content}
-                        style="Handwritten"
-                        paperStyle={paperStyle}
-                        fontStyle={fontStyle}
-                        pageNumber={page.pageNumber}
-                        totalPages={currentDocument.pages.length}
-                      />
+                      {viewMode === 'ink-sheet' ? (
+                        <HandwrittenSheetCanvas
+                          content={page.content}
+                          paperStyle={paperStyle}
+                          pageNumber={page.pageNumber}
+                          totalPages={currentDocument.pages.length}
+                        />
+                      ) : (
+                        <VisualNotePage
+                          content={page.content}
+                          style="Handwritten"
+                          paperStyle={paperStyle}
+                          fontStyle={fontStyle}
+                          pageNumber={page.pageNumber}
+                          totalPages={currentDocument.pages.length}
+                        />
+                      )}
                     </div>
                   ))}
                 </div>
