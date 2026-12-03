@@ -8,6 +8,27 @@ import java.util.*;
 @Component
 public class DiagramEngine {
 
+    public boolean hasSpecializedSvg(String topic, String specificType, String context) {
+        String type = determineDiagramType(topic, specificType, context);
+        String lowerTopic = ((topic != null ? topic : "") + " " + (context != null ? context : "")).toLowerCase();
+        return type.contains("binary-search") || lowerTopic.contains("binary search")
+                || lowerTopic.contains("quick sort") || type.contains("quick-sort")
+                || lowerTopic.contains("merge sort") || type.contains("merge-sort")
+                || lowerTopic.contains("bfs") || lowerTopic.contains("breadth first")
+                || lowerTopic.contains("dfs") || lowerTopic.contains("depth first")
+                || lowerTopic.contains("dijkstra") || lowerTopic.contains("shortest path")
+                || lowerTopic.contains("osi") || lowerTopic.contains("tcp/ip") || lowerTopic.contains("network layer")
+                || lowerTopic.contains("normalization") || lowerTopic.contains("1nf") || lowerTopic.contains("2nf") || lowerTopic.contains("3nf") || lowerTopic.contains("bcnf")
+                || lowerTopic.contains("neural") || lowerTopic.contains("gradient descent")
+                || lowerTopic.contains("photosynthesis") || lowerTopic.contains("chloroplast")
+                || lowerTopic.contains("newton") || lowerTopic.contains("laws of motion")
+                || lowerTopic.contains("nfa") || lowerTopic.contains("dfa") || lowerTopic.contains("automata") || type.contains("automata")
+                || lowerTopic.contains("sql join") || type.contains("sql-join")
+                || lowerTopic.contains("gantt") || lowerTopic.contains("cpu scheduling") || lowerTopic.contains("round robin") || lowerTopic.contains("fcfs") || lowerTopic.contains("sjf") || type.contains("os-gantt")
+                || lowerTopic.contains("ohm") || type.contains("circuit")
+                || lowerTopic.contains("handshake") || lowerTopic.contains("tcp 3-way");
+    }
+
     public DiagramDataDto generateDiagram(String topic, String specificType, String context) {
         String type = determineDiagramType(topic, specificType, context);
         String title = deriveDiagramTitle(topic, type);
@@ -56,7 +77,7 @@ public class DiagramEngine {
             title = "OSI 7-Layer Model: Encapsulation & Protocol Data Units (PDU)";
             caption = "Data flows down from Layer 7 (Application) to Layer 1 (Physical) with protocol header encapsulation.";
             rawSvg = generateOsiSvg();
-        } else if (lowerTopic.contains("normalization") || lowerTopic.contains("dbms") || lowerTopic.contains("database")) {
+        } else if (lowerTopic.contains("normalization") || lowerTopic.contains("1nf") || lowerTopic.contains("2nf") || lowerTopic.contains("3nf") || lowerTopic.contains("bcnf")) {
             type = "dbms-normalization";
             title = "DBMS Normalization Pipeline (UNF ➔ 1NF ➔ 2NF ➔ 3NF ➔ BCNF)";
             caption = "Eliminate Repeating Groups (1NF) -> Partial Dependencies (2NF) -> Transitive Dependencies (3NF).";
@@ -134,7 +155,7 @@ public class DiagramEngine {
         if (combined.contains("dfs") || combined.contains("graph")) return "graph-network";
         if (combined.contains("dijkstra") || combined.contains("shortest path")) return "graph-network";
         if (combined.contains("osi") || combined.contains("layer") || combined.contains("tcp/ip")) return "layer-stack";
-        if (combined.contains("dbms") || combined.contains("normalization") || combined.contains("relational")) return "dbms-normalization";
+        if (combined.contains("normalization") || combined.contains("1nf") || combined.contains("2nf") || combined.contains("3nf") || combined.contains("bcnf")) return "dbms-normalization";
         if (combined.contains("neural") || combined.contains("machine learning") || combined.contains("gradient descent") || combined.contains("ai")) return "neural-network";
         if (combined.contains("photosynthesis") || combined.contains("biology") || combined.contains("cell")) return "science-reaction";
         if (combined.contains("newton") || combined.contains("physics") || combined.contains("force") || combined.contains("motion")) return "physics-diagram";

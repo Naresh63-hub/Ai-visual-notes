@@ -13,9 +13,11 @@ import {
   BookOpen,
   FileText,
   Copy,
-  Check
+  Check,
+  Printer,
+  Type
 } from 'lucide-react';
-import { PaperStyle } from '../../types';
+import { PaperStyle, FontStyle } from '../../types';
 
 interface PageToolbarProps {
   currentPage: number;
@@ -26,12 +28,15 @@ interface PageToolbarProps {
   onZoomChange: (zoom: number) => void;
   paperStyle: PaperStyle;
   onPaperStyleChange: (style: PaperStyle) => void;
+  fontStyle: FontStyle;
+  onFontStyleChange: (style: FontStyle) => void;
   onOpenFlashcards: () => void;
   onCopyMarkdown: () => void;
   onDownloadMarkdown: () => void;
   onOpenRegenerate: () => void;
   onOpenEditor: () => void;
   onDownloadPdf: () => void;
+  onPrintPdf: () => void;
   onDownloadPng: () => void;
   onShare: () => void;
   onBack: () => void;
@@ -47,12 +52,15 @@ export const PageToolbar: React.FC<PageToolbarProps> = ({
   onZoomChange,
   paperStyle,
   onPaperStyleChange,
+  fontStyle,
+  onFontStyleChange,
   onOpenFlashcards,
   onCopyMarkdown,
   onDownloadMarkdown,
   onOpenRegenerate,
   onOpenEditor,
   onDownloadPdf,
+  onPrintPdf,
   onDownloadPng,
   onShare,
   onBack,
@@ -80,7 +88,7 @@ export const PageToolbar: React.FC<PageToolbarProps> = ({
   };
 
   return (
-    <div className="sticky top-16 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 py-2.5 px-4 shadow-xs">
+    <div className="no-print sticky top-16 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 py-2.5 px-4 shadow-xs">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         {/* Left: Back button & Document Title */}
         <div className="flex items-center gap-2 sm:gap-3">
@@ -161,6 +169,30 @@ export const PageToolbar: React.FC<PageToolbarProps> = ({
             >
               Dark
             </button>
+          </div>
+
+          {/* Font Switcher */}
+          <div className="hidden xl:flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+            <Type className="w-3.5 h-3.5 text-slate-500 ml-1.5 mr-0.5" />
+            {([
+              { id: 'patrick', label: 'Print', title: 'Neat Student Print (Patrick Hand)' },
+              { id: 'kalam', label: 'Pen', title: 'Natural Ballpoint (Kalam)' },
+              { id: 'caveat', label: 'Script', title: 'Expressive Script (Caveat)' },
+              { id: 'sans', label: 'Clean', title: 'Clean Digital (Jakarta Sans)' },
+            ] as const).map((f) => (
+              <button
+                key={f.id}
+                onClick={() => onFontStyleChange(f.id)}
+                className={`px-2 py-1 rounded transition-colors ${
+                  fontStyle === f.id
+                    ? 'bg-white font-bold text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+                title={f.title}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
 
           {/* Zoom Controls */}
@@ -261,6 +293,15 @@ export const PageToolbar: React.FC<PageToolbarProps> = ({
           >
             <Download className="w-3.5 h-3.5" />
             <span>PDF</span>
+          </button>
+
+          <button
+            onClick={onPrintPdf}
+            disabled={isExporting}
+            className="p-1.5 text-slate-600 hover:text-[#1e3a8a] hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+            title="Print / Save crisp selectable Vector PDF"
+          >
+            <Printer className="w-4 h-4" />
           </button>
 
           <button

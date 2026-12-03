@@ -1,5 +1,5 @@
 import React from 'react';
-import { PageContent, NoteStyle, PaperStyle, Section } from '../../types';
+import { PageContent, NoteStyle, PaperStyle, FontStyle, Section } from '../../types';
 import { DiagramRenderer } from './DiagramRenderer';
 import { HandUnderline } from '../handwritten/HandUnderline';
 import { HandwrittenBox } from '../handwritten/HandwrittenBox';
@@ -11,6 +11,7 @@ interface VisualNotePageProps {
   content: PageContent;
   style: NoteStyle;
   paperStyle?: PaperStyle;
+  fontStyle?: FontStyle;
   pageNumber: number;
   totalPages: number;
 }
@@ -24,7 +25,7 @@ const SECTION_INK_THEMES = [
   { text: 'ink-purple', rail: 'border-violet-300/80', bullet: 'text-[#6d28d9]', badge: 'bg-violet-50 text-[#6d28d9] border-violet-200' },
 ];
 
-const renderWithHighlights = (text: string, highlights?: string[]) => {
+const renderHighlightChunk = (text: string, highlights?: string[], keyPrefix = 'h'): React.ReactNode => {
   if (!highlights || highlights.length === 0 || !text) return text;
   try {
     const validHighlights = highlights.filter((h) => h && h.trim().length > 1);
@@ -37,7 +38,7 @@ const renderWithHighlights = (text: string, highlights?: string[]) => {
     return parts.map((part, i) => {
       const isMatch = validHighlights.some((h) => h.toLowerCase() === part.toLowerCase());
       return isMatch ? (
-        <span key={i} className="hl-yellow font-semibold">
+        <span key={`${keyPrefix}_${i}`} className="hl-yellow font-semibold">
           {part}
         </span>
       ) : (
@@ -47,6 +48,31 @@ const renderWithHighlights = (text: string, highlights?: string[]) => {
   } catch {
     return text;
   }
+};
+
+/**
+ * Renders both inline KaTeX ($...$) expressions and fluorescent highlights cleanly.
+ */
+const renderWithHighlights = (text: string, highlights?: string[]): React.ReactNode => {
+  if (!text) return text;
+  // Split inline $...$ LaTeX expressions (avoid currency like $10 followed by space)
+  if (!text.includes('$')) {
+    return renderHighlightChunk(text, highlights, 'plain');
+  }
+  const segments = text.split(/(\$[^$\n]{1,120}\$)/g);
+  return segments.map((seg, idx) => {
+    if (seg.startsWith('$') && seg.endsWith('$') && seg.length > 2) {
+      return (
+        <MathFormula
+          key={`math_${idx}`}
+          expression={seg}
+          displayMode={false}
+          className="inline-block align-middle mx-0.5 text-[0.92em]"
+        />
+      );
+    }
+    return <React.Fragment key={`txt_${idx}`}>{renderHighlightChunk(seg, highlights, `s${idx}`)}</React.Fragment>;
+  });
 };
 
 /**
@@ -104,6 +130,7 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
   content,
   style,
   paperStyle = 'plain',
+  fontStyle = 'patrick',
   pageNumber,
   totalPages,
 }) => {
@@ -146,7 +173,7 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
           </span>
           <div className="inline-block max-w-full">
             <h3
-              className={`text-xl sm:text-2xl font-bold ${theme.text}`}
+              className={`text-lg sm:text-xl font-bold ${theme.text}`}
               style={getHandwritingStyle(`${seedPrefix}_sec_h_${sidx}`, 'heading')}
             >
               {sec.heading}
@@ -165,10 +192,10 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
           </div>
         </div>
 
-        <div className={`ml-2.5 pl-3.5 border-l-2 ${theme.rail} space-y-2`}>
+        <div className={`ml-2.5 pl-3.5 border-l-2 ${theme.rail} space-y-1.5`}>
           {sec.content && (
             <p
-              className="text-lg sm:text-xl ink-body leading-snug"
+              className="text-[15.5px] sm:text-[17px] ink-body leading-snug"
               style={getHandwritingStyle(`${seedPrefix}_sec_c_${sidx}`, 'normal')}
             >
               {renderWithHighlights(sec.content, sec.highlights)}
@@ -176,11 +203,11 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
           )}
 
           {sec.bulletPoints && sec.bulletPoints.length > 0 && (
-            <ul className="space-y-1.5 mt-1.5">
+            <ul className="space-y-1 mt-1">
               {sec.bulletPoints.map((bp, bidx) => (
                 <li
                   key={bidx}
-                  className="text-base sm:text-lg flex items-start gap-2.5 leading-snug"
+                  className="text-[15px] sm:text-[16.5px] flex items-start gap-2.5 leading-snug"
                 >
                   <span className={`${theme.bullet} font-bold text-base leading-none shrink-0 mt-1.5`}>
                     ▸
@@ -198,8 +225,8 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
   return (
     <div
       id={`visual-note-page-${pageNumber}`}
-      className={`a4-page-container paper-${paperStyle} relative p-8 sm:p-14 border border-slate-200/80 shadow-page overflow-hidden flex flex-col justify-between font-hand`}
-      style={{ minHeight: '1140px' }}
+      className={`a4-page-container paper-${paperStyle} font-style-${fontStyle} relative p-7 sm:p-11 border border-slate-200/80 shadow-page overflow-hidden flex flex-col justify-between font-hand`}
+      style={{ minHeight: '1130px' }}
     >
       {/* Top Header & Content Flow */}
       <div className="w-full">
@@ -237,10 +264,10 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
         </div>
 
         {/* 1. Centered Multi-Ink Handwritten Title (Scrib-Inspired Header) */}
-        <div className="mb-5 text-center">
+        <div className="mb-4 text-center">
           <div className="inline-block max-w-full">
             <h1
-              className="text-3xl sm:text-4xl font-bold ink-title tracking-tight leading-tight px-2"
+              className="text-2xl sm:text-3xl font-bold ink-title tracking-tight leading-tight px-2"
               style={getHandwritingStyle(`${seedPrefix}_title`, 'heading')}
             >
               {content.topicTitle}
@@ -291,7 +318,7 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
                   </span>
                   <div className="inline-block">
                     <h3
-                      className="text-xl sm:text-2xl font-bold ink-crimson"
+                      className="text-lg sm:text-xl font-bold ink-crimson"
                       style={getHandwritingStyle(`${seedPrefix}_def_h`, 'heading')}
                     >
                       Definition &amp; Foundations
@@ -301,18 +328,18 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
                 </div>
                 <div className="ml-2.5 pl-3.5 border-l-2 border-rose-300/80 space-y-1.5">
                   <p
-                    className="text-lg sm:text-xl ink-body leading-snug"
+                    className="text-[15.5px] sm:text-[17px] ink-body leading-snug"
                     style={getHandwritingStyle(`${seedPrefix}_def_body`, 'normal')}
                   >
-                    {content.definition}
+                    {renderWithHighlights(content.definition)}
                   </p>
                   {content.purpose && (
                     <p
-                      className="text-base sm:text-lg leading-snug"
+                      className="text-[15px] sm:text-[16.5px] leading-snug"
                       style={getHandwritingStyle(`${seedPrefix}_def_purp`, 'normal')}
                     >
                       <span className="font-bold ink-blue">↳ Purpose: </span>
-                      <span className="ink-body">{content.purpose}</span>
+                      <span className="ink-body">{renderWithHighlights(content.purpose)}</span>
                     </p>
                   )}
                 </div>
@@ -327,7 +354,7 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
                   </span>
                   <div className="inline-block">
                     <h3
-                      className="text-xl sm:text-2xl font-bold ink-blue"
+                      className="text-lg sm:text-xl font-bold ink-blue"
                       style={getHandwritingStyle(`${seedPrefix}_core_h`, 'heading')}
                     >
                       Core Concept &amp; Intuition
@@ -337,10 +364,10 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
                 </div>
                 <div className="ml-2.5 pl-3.5 border-l-2 border-blue-300/80">
                   <p
-                    className="text-lg sm:text-xl ink-body leading-snug"
+                    className="text-[15.5px] sm:text-[17px] ink-body leading-snug"
                     style={getHandwritingStyle(`${seedPrefix}_core_body`, 'normal')}
                   >
-                    {content.mainIdea || content.simpleExplanation}
+                    {renderWithHighlights(content.mainIdea || content.simpleExplanation || '')}
                   </p>
                 </div>
               </div>

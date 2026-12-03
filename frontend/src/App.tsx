@@ -23,6 +23,7 @@ import {
   NotePage,
   NoteStyle,
   PaperStyle,
+  FontStyle,
   PageContent,
   User,
 } from './types';
@@ -53,11 +54,23 @@ export function App() {
   const [paperStyle, setPaperStyle] = useState<PaperStyle>(() => {
     return (localStorage.getItem('preferred_paper_style') as PaperStyle) || 'plain';
   });
+  const [fontStyle, setFontStyle] = useState<FontStyle>(() => {
+    return (localStorage.getItem('preferred_font_style') as FontStyle) || 'patrick';
+  });
   const [recentDocuments, setRecentDocuments] = useState<NoteDocument[]>([]);
 
   const handlePaperStyleChange = (style: PaperStyle) => {
     setPaperStyle(style);
     localStorage.setItem('preferred_paper_style', style);
+  };
+
+  const handleFontStyleChange = (font: FontStyle) => {
+    setFontStyle(font);
+    localStorage.setItem('preferred_font_style', font);
+  };
+
+  const handlePrintPdf = () => {
+    window.print();
   };
 
   const handleCopyMarkdown = async () => {
@@ -241,18 +254,28 @@ export function App() {
     }
   };
 
-  // PDF Export
+  const getPaperExportBg = (): string => {
+    if (paperStyle === 'chalkboard') return '#0f172a';
+    if (paperStyle === 'cream') return '#fcfaf2';
+    return '#ffffff';
+  };
+
+  // PDF Export (Proportional A4 Slicing — zero vertical squashing!)
   const handleDownloadPdf = async (targetDocId?: number) => {
     const docId = targetDocId || currentDocument?.id;
     if (!docId || !currentDocument) return;
     setIsExporting(true);
-    addToast('info', 'Compiling PDF document...');
+    addToast('info', 'Compiling crisp A4 PDF document...');
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await new Promise((resolve) => setTimeout(resolve, 260));
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
 
       const pdf = new jsPDF('p', 'mm', 'a4');
+      const a4W = 210;
+      const a4H = 297;
       const totalP = currentDocument.pages.length || 1;
+      const exportBg = getPaperExportBg();
       let renderedCount = 0;
 
       for (let i = 0; i < totalP; i++) {
@@ -262,12 +285,55 @@ export function App() {
             scale: 2,
             useCORS: true,
             logging: false,
-            backgroundColor: '#ffffff'
+            backgroundColor: exportBg,
           });
-          const imgData = canvas.toDataURL('image/jpeg', 0.95);
-          if (renderedCount > 0) pdf.addPage();
-          pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
-          renderedCount++;
+
+          const totalImgHeightMm = (canvas.height * a4W) / canvas.width;
+
+          if (totalImgHeightMm <= a4H + 4) {
+            // Fits on 1 A4 page cleanly without distortion
+            const scaleFit = Math.min(a4W / canvas.width, a4H / canvas.height);
+            const drawW = canvas.width * scaleFit;
+            const drawH = canvas.height * scaleFit;
+            const offsetX = (a4W - drawW) / 2;
+
+            const imgData = canvas.toDataURL('image/jpeg', 0.96);
+            if (renderedCount > 0) pdf.addPage();
+            pdf.addImage(imgData, 'JPEG', offsetX, 0, drawW, drawH);
+            renderedCount++;
+          } else {
+            // Slice taller canvas into clean A4-proportioned pages (no squishing!)
+            const sliceHeightPx = Math.floor((canvas.width * a4H) / a4W);
+            let yOffsetPx = 0;
+            while (yOffsetPx < canvas.height) {
+              const currentSliceH = Math.min(sliceHeightPx, canvas.height - yOffsetPx);
+              const sliceCanvas = document.createElement('canvas');
+              sliceCanvas.width = canvas.width;
+              sliceCanvas.height = currentSliceH;
+              const ctx = sliceCanvas.getContext('2d');
+              if (ctx) {
+                ctx.fillStyle = exportBg;
+                ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+                ctx.drawImage(
+                  canvas,
+                  0,
+                  yOffsetPx,
+                  canvas.width,
+                  currentSliceH,
+                  0,
+                  0,
+                  canvas.width,
+                  currentSliceH
+                );
+                const sliceImg = sliceCanvas.toDataURL('image/jpeg', 0.96);
+                const drawH = (currentSliceH * a4W) / canvas.width;
+                if (renderedCount > 0) pdf.addPage();
+                pdf.addImage(sliceImg, 'JPEG', 0, 0, a4W, drawH);
+                renderedCount++;
+              }
+              yOffsetPx += currentSliceH;
+            }
+          }
         }
       }
 
@@ -292,11 +358,12 @@ export function App() {
 
     setIsExporting(true);
     try {
+      await new Promise((resolve) => setTimeout(resolve, 120));
       const canvas = await html2canvas(pageEl, {
         scale: 2,
         useCORS: true,
         logging: false,
-        backgroundColor: '#ffffff'
+        backgroundColor: getPaperExportBg(),
       });
       const link = document.createElement('a');
       link.download = `${currentDocument?.title || 'Note'}_Page_${pageNum}.png`;
@@ -405,12 +472,15 @@ export function App() {
               onZoomChange={setZoom}
               paperStyle={paperStyle}
               onPaperStyleChange={handlePaperStyleChange}
+              fontStyle={fontStyle}
+              onFontStyleChange={handleFontStyleChange}
               onOpenFlashcards={() => setIsFlashcardsOpen(true)}
               onCopyMarkdown={handleCopyMarkdown}
               onDownloadMarkdown={handleDownloadMarkdown}
               onOpenRegenerate={() => setIsRegenerateOpen(true)}
               onOpenEditor={() => setIsEditorOpen(true)}
               onDownloadPdf={() => handleDownloadPdf()}
+              onPrintPdf={handlePrintPdf}
               onDownloadPng={handleDownloadPng}
               onShare={handleShare}
               onBack={() => setCurrentDocument(null)}
@@ -418,21 +488,22 @@ export function App() {
             />
 
             {/* Document Content View */}
-            <div className="max-w-5xl mx-auto px-4 py-8 flex flex-col items-center">
+            <div className="max-w-5xl mx-auto px-4 py-8 print:p-0 print:max-w-none flex flex-col items-center">
               <div 
-                className="w-full flex justify-center transition-transform origin-top"
-                style={{ transform: `scale(${zoom / 100})` }}
+                className="w-full flex justify-center transition-transform origin-top print:transform-none"
+                style={{ transform: isExporting ? 'none' : `scale(${zoom / 100})` }}
               >
-                <div className="space-y-12 w-full max-w-[800px]">
+                <div className="space-y-12 print:space-y-0 w-full max-w-[800px] print:max-w-none">
                   {currentDocument.pages.map((page: NotePage, idx: number) => (
                     <div 
                       key={page.id || idx}
-                      className={idx === currentPageIndex || zoom <= 75 || isExporting ? 'block' : 'hidden'}
+                      className={`${idx === currentPageIndex || zoom <= 75 || isExporting ? 'block' : 'hidden'} print:block`}
                     >
                       <VisualNotePage
                         content={page.content}
                         style="Handwritten"
                         paperStyle={paperStyle}
+                        fontStyle={fontStyle}
                         pageNumber={page.pageNumber}
                         totalPages={currentDocument.pages.length}
                       />

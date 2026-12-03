@@ -160,8 +160,8 @@ public class ContentQualityValidator {
     }
 
     private static final Set<String> ALLOWED_DIAGRAM_TYPES = Set.of(
-            "concept-map", "flowchart", "layer-stack", "network-topology",
-            "tree-traversal", "circuit-diagram", "formula-math",
+            "concept-map", "flowchart", "layer-stack", "layers", "hierarchy", "cycle",
+            "network-topology", "tree-traversal", "circuit-diagram", "formula-math",
             "dbms-normalization", "protocol-comparison", "sorting-partition", "binary-search-array"
     );
 

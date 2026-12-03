@@ -1,5 +1,6 @@
 export type NoteStyle = 'Handwritten' | 'Clean Digital' | 'Exam Notes' | 'Minimal' | 'Colorful Study Notes';
 export type PaperStyle = 'plain' | 'cream' | 'ruled' | 'grid' | 'dots' | 'chalkboard';
+export type FontStyle = 'patrick' | 'kalam' | 'caveat' | 'sans';
 
 export interface User {
   id: number;
@@ -133,6 +134,19 @@ export interface ComparisonTable {
   conclusion?: string;
 }
 
+export interface DiagramNode {
+  id: string;
+  label: string;
+  sublabel?: string;
+  role?: string;
+}
+
+export interface DiagramEdge {
+  from: string;
+  to: string;
+  label?: string;
+}
+
 export interface DiagramData {
   type: string;
   title: string;
@@ -141,6 +155,8 @@ export interface DiagramData {
   data?: Record<string, any>;
   labels?: string[];
   annotations?: string[];
+  nodes?: DiagramNode[];
+  edges?: DiagramEdge[];
 }
 
 export interface PageContent {

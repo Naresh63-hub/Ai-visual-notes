@@ -17,6 +17,26 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.font-style-patrick,
+.font-style-patrick.font-hand {
+  font-family: 'Patrick Hand', cursive, sans-serif;
+}
+
+.font-style-kalam,
+.font-style-kalam.font-hand {
+  font-family: 'Kalam', cursive, sans-serif;
+}
+
+.font-style-caveat,
+.font-style-caveat.font-hand {
+  font-family: 'Caveat', cursive, sans-serif;
+}
+
+.font-style-sans,
+.font-style-sans.font-hand {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
 .a4-page-container {
   --ink-title: #1e3a8a;       /* Deep Royal Blue pen */
   --ink-crimson: #9f1239;     /* Maroon / Crimson heading pen */
@@ -206,7 +226,11 @@
 @media print {
   @page {
     size: A4 portrait;
-    margin: 8mm;
+    margin: 0;
+  }
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   body {
     background: white !important;
@@ -218,7 +242,10 @@
     box-shadow: none !important;
     border: none !important;
     margin: 0 !important;
+    width: 210mm !important;
     max-width: 100% !important;
+    min-height: 297mm !important;
+    break-after: page;
     page-break-after: always;
   }
 }

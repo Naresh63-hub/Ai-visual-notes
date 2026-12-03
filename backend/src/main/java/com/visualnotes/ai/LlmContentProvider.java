@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Transport-agnostic 3-step LLM pipeline:
@@ -30,6 +31,12 @@ public abstract class LlmContentProvider implements AIProvider {
     private final ContentQualityValidator contentQualityValidator;
     private final DiagramEngine diagramEngine;
     protected final ObjectMapper objectMapper;
+
+    private static final int MAX_CACHE_ENTRIES = 80;
+    private static final long CACHE_TTL_MS = 30 * 60 * 1000L; // 30 minutes
+    private final Map<String, CachedDocumentEntry> documentCache = new ConcurrentHashMap<>();
+
+    private record CachedDocumentEntry(String serializedJson, long createdAtMs) {}
 
     protected LlmContentProvider(
             SemanticEngineAiProvider semanticEngine,
@@ -155,6 +162,17 @@ public abstract class LlmContentProvider implements AIProvider {
             throw new IllegalStateException("AI provider '" + getProviderName() + "' is not configured. Please set the API key in the backend environment.");
         }
 
+        String cacheKey = buildCacheKey(promptToAnalyze, totalPages, audience, difficulty);
+        CachedDocumentEntry cached = documentCache.get(cacheKey);
+        if (cached != null && (System.currentTimeMillis() - cached.createdAtMs()) < CACHE_TTL_MS) {
+            try {
+                log.info("[CACHE HIT] Returning cached notes for key='{}' in <5ms (0 LLM quota used)", cacheKey);
+                return objectMapper.readValue(cached.serializedJson(), SemanticDocumentDto.class);
+            } catch (Exception ignored) {
+                documentCache.remove(cacheKey);
+            }
+        }
+
         try {
             // Step 1: Semantic Understanding
             SemanticAnalysisDto semanticAnalysis = understandPromptViaLlm(promptToAnalyze, totalPages);
@@ -167,27 +185,84 @@ public abstract class LlmContentProvider implements AIProvider {
             SemanticDocumentDto doc = synthesizeContentViaLlm(semanticAnalysis, promptToAnalyze, totalPages, audience, difficulty);
             log.info("[AI SYNTHESIS] Synthesized document with {} sections", doc.getSections() != null ? doc.getSections().size() : 0);
 
-            // Step 3: Critic Review & Targeted Self-Repair
-            log.info("[AI CRITIC] Reviewing document pedagogical quality and coverage...");
-            doc = criticAndRepairViaLlm(doc, semanticAnalysis, promptToAnalyze, totalPages, audience, difficulty);
+            // Step 3: Fast Deterministic Gate -> Only invoke Critic LLM if output looks thin or generic
+            if (!passesDeterministicQualityGate(doc, totalPages)) {
+                log.info("[AI CRITIC] Output flagged by deterministic quality gate; running Critic & Self-Repair...");
+                doc = criticAndRepairViaLlm(doc, semanticAnalysis, promptToAnalyze, totalPages, audience, difficulty);
+            } else {
+                log.info("[AI CRITIC] Fast-path verified: skipped extra Critic LLM call to save quota & latency.");
+            }
 
-            // Step 4: Diagram Generation if missing or semantic
-            if (doc.getDiagram() == null) {
+            // Step 4: Diagram Selection (Prefer bespoke specialized SVG if exact domain match, else keep LLM dynamic diagram, else fallback)
+            boolean hasSpecializedSvg = diagramEngine.hasSpecializedSvg(
+                    doc.getTopicTitle() != null ? doc.getTopicTitle() : topic,
+                    plannedDiagramType,
+                    promptToAnalyze
+            );
+            boolean hasDynamicNodes = doc.getDiagram() != null
+                    && doc.getDiagram().getNodes() != null
+                    && doc.getDiagram().getNodes().size() >= 2;
+
+            if (hasSpecializedSvg) {
                 String diagramType = plannedDiagramType != null && !plannedDiagramType.isBlank()
                         ? plannedDiagramType
                         : (semanticAnalysis.getSuggestedDiagramType() != null ? semanticAnalysis.getSuggestedDiagramType() : "concept-map");
-                DiagramDataDto diagram = diagramEngine.generateDiagram(doc.getTopicTitle(), diagramType, promptToAnalyze);
-                doc.setDiagram(diagram);
+                doc.setDiagram(diagramEngine.generateDiagram(doc.getTopicTitle(), diagramType, promptToAnalyze));
+            } else if (!hasDynamicNodes && (doc.getDiagram() == null || doc.getDiagram().getRawSvg() == null || doc.getDiagram().getRawSvg().isBlank())) {
+                String diagramType = plannedDiagramType != null && !plannedDiagramType.isBlank()
+                        ? plannedDiagramType
+                        : (semanticAnalysis.getSuggestedDiagramType() != null ? semanticAnalysis.getSuggestedDiagramType() : "concept-map");
+                doc.setDiagram(diagramEngine.generateDiagram(doc.getTopicTitle(), diagramType, promptToAnalyze));
             }
 
             // Step 5: Deterministic Validation
             contentQualityValidator.validateAndSanitize(doc, semanticAnalysis);
+
+            // Store verified result in cache
+            cacheDocument(cacheKey, doc);
 
             return doc;
         } catch (Exception e) {
             log.error("{} document generation failed: {}", getProviderName(), e.getMessage(), e);
             throw new RuntimeException("AI generation failed (" + getProviderName() + "): " + e.getMessage(), e);
         }
+    }
+
+    private String buildCacheKey(String prompt, int totalPages, String audience, String difficulty) {
+        String normPrompt = prompt == null ? "" : prompt.trim().toLowerCase().replaceAll("\\s+", " ");
+        return getProviderName() + "|" + totalPages + "|" + audience + "|" + difficulty + "|" + normPrompt;
+    }
+
+    private void cacheDocument(String key, SemanticDocumentDto doc) {
+        try {
+            if (doc == null || doc.getSections() == null || doc.getSections().isEmpty()) return;
+            if (documentCache.size() >= MAX_CACHE_ENTRIES) {
+                String oldestKey = documentCache.entrySet().stream()
+                        .min(Comparator.comparingLong(e -> e.getValue().createdAtMs()))
+                        .map(Map.Entry::getKey)
+                        .orElse(null);
+                if (oldestKey != null) documentCache.remove(oldestKey);
+            }
+            documentCache.put(key, new CachedDocumentEntry(objectMapper.writeValueAsString(doc), System.currentTimeMillis()));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private boolean passesDeterministicQualityGate(SemanticDocumentDto doc, int totalPages) {
+        if (doc == null) return false;
+        if (doc.getTopicTitle() == null || doc.getTopicTitle().isBlank()) return false;
+        if (doc.getDefinition() == null || doc.getDefinition().trim().length() < 20) return false;
+        if (doc.getSections() == null || doc.getSections().size() < Math.max(1, Math.min(totalPages, 2))) return false;
+
+        for (SectionDto sec : doc.getSections()) {
+            if (sec.getHeading() == null || sec.getHeading().isBlank()) return false;
+            String c = sec.getContent() != null ? sec.getContent().toLowerCase() : "";
+            if (c.contains("governs state progression") || c.contains("system stabilizes")) return false;
+            boolean hasBody = (sec.getContent() != null && sec.getContent().trim().length() >= 18)
+                    || (sec.getBulletPoints() != null && !sec.getBulletPoints().isEmpty());
+            if (!hasBody) return false;
+        }
+        return true;
     }
 
     @Override
@@ -333,6 +408,17 @@ public abstract class LlmContentProvider implements AIProvider {
                     "spaceComplexity": "O(1)",
                     "explanation": "Complexity trade-offs"
                   },
+                  "diagram": {
+                    "type": "flowchart|hierarchy|layers|cycle|concept-map",
+                    "title": "Topic-Specific Visual Diagram Title",
+                    "caption": "1-sentence takeaway explaining what the diagram illustrates",
+                    "nodes": [
+                      {"id": "n1", "label": "Short Node Label", "sublabel": "Optional 2-5 word detail", "role": "start|process|branch|layer|end"}
+                    ],
+                    "edges": [
+                      {"from": "n1", "to": "n2", "label": "optional flow label"}
+                    ]
+                  },
                   "keyPoints": [
                     {"point": "Crucial concept or rule", "whyImportant": "Why this matters in exams/interviews", "category": "Concept", "starred": true}
                   ],
@@ -349,6 +435,8 @@ public abstract class LlmContentProvider implements AIProvider {
                 5. DEPTH & SECTION VOLUME: Scale depth appropriately for the requested totalPages. When totalPages >= 3, provide at least totalPages technical sections in "sections" (minimum 1 section per page), ensuring rich coverage without overwhelming any single page.
                 6. STEP CLARITY: Each step in "algorithm" must contain both "instruction" (the action to perform) and "note" (the reason, formula, or edge-case handling).
                 7. MATH FORMULATION: Write standard clean LaTeX formulas (e.g. 'T(n) = T(n/2) + O(1)'). Do not omit fractions or parentheses.
+                8. DYNAMIC DIAGRAM: Provide a topic-accurate "diagram" with 3-6 concise nodes and edges matching the concept's real structure (e.g. 'layers' for DBMS 3-Level Architecture or OSI, 'hierarchy' for classifications like Linear vs Non-Linear, 'flowchart' for step-by-step processes, 'cycle' for loops). Keep node labels short (2-5 words).
+                9. SYLLABUS & PAGE PLAN ADHERENCE: If the prompt specifies explicit modules, syllabus topics, or "Page N:" allocations, cover EVERY requested subtopic cleanly in "sections" in the requested order.
                 """;
 
         String userPrompt = String.format(
