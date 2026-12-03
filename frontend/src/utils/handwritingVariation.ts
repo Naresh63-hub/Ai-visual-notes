@@ -27,27 +27,15 @@ export function createPRNG(seedStr: string | number): () => number {
  * Returns subtle CSS transform and spacing styles to simulate natural handwriting drift.
  */
 export function getHandwritingStyle(seed: string | number, intensity: 'subtle' | 'normal' | 'heading' = 'normal'): React.CSSProperties {
-  const rng = createPRNG(seed);
-  
-  if (intensity === 'subtle') {
-    // Keep body, lists, and table cells strictly level and razor-sharp for maximum readability
-    return {
-      letterSpacing: '0.01em',
-    };
+  if (intensity !== 'heading') {
+    // Never override letter-spacing or word-spacing so html2canvas & browser kerning stay 100% clean
+    return {};
   }
 
-  const rotRange = intensity === 'heading' ? 0.35 : 0.15;
-  const yRange = intensity === 'heading' ? 0.4 : 0.2;
-  
-  const rot = (rng() - 0.5) * 2 * rotRange;
-  const y = (rng() - 0.5) * 2 * yRange;
-  const letterSpacing = ((rng() - 0.5) * 0.015).toFixed(3) + 'em';
-  const wordSpacing = (0.01 + rng() * 0.02).toFixed(3) + 'em';
-
+  const rng = createPRNG(seed);
+  const rot = (rng() - 0.5) * 0.4;
   return {
-    transform: `rotate(${rot.toFixed(2)}deg) translateY(${y.toFixed(1)}px)`,
-    letterSpacing,
-    wordSpacing,
+    transform: `rotate(${rot.toFixed(2)}deg)`,
     transformOrigin: 'left center',
   };
 }

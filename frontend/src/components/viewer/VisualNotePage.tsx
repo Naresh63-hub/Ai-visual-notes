@@ -16,49 +16,13 @@ interface VisualNotePageProps {
   totalPages: number;
 }
 
-const CIRCLED_NUMS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
-
-const SECTION_INK_THEMES = [
-  { text: 'ink-crimson', rail: 'border-rose-300/80', bullet: 'text-[#9f1239]', badge: 'bg-rose-50 text-[#9f1239] border-rose-200' },
-  { text: 'ink-blue', rail: 'border-blue-300/80', bullet: 'text-[#1d4ed8]', badge: 'bg-blue-50 text-[#1d4ed8] border-blue-200' },
-  { text: 'ink-green', rail: 'border-emerald-300/80', bullet: 'text-[#047857]', badge: 'bg-emerald-50 text-[#047857] border-emerald-200' },
-  { text: 'ink-purple', rail: 'border-violet-300/80', bullet: 'text-[#6d28d9]', badge: 'bg-violet-50 text-[#6d28d9] border-violet-200' },
-];
-
-const renderHighlightChunk = (text: string, highlights?: string[], keyPrefix = 'h'): React.ReactNode => {
-  if (!highlights || highlights.length === 0 || !text) return text;
-  try {
-    const validHighlights = highlights.filter((h) => h && h.trim().length > 1);
-    if (validHighlights.length === 0) return text;
-
-    const escaped = validHighlights.map((h) => h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-    const regex = new RegExp(`(${escaped})`, 'gi');
-    const parts = text.split(regex);
-
-    return parts.map((part, i) => {
-      const isMatch = validHighlights.some((h) => h.toLowerCase() === part.toLowerCase());
-      return isMatch ? (
-        <span key={`${keyPrefix}_${i}`} className="hl-yellow font-semibold">
-          {part}
-        </span>
-      ) : (
-        part
-      );
-    });
-  } catch {
-    return text;
-  }
-};
-
 /**
- * Renders both inline KaTeX ($...$) expressions and fluorescent highlights cleanly.
+ * Renders inline KaTeX ($...$) cleanly inside plain text without breaking words.
  */
-const renderWithHighlights = (text: string, highlights?: string[]): React.ReactNode => {
+const renderInlineMath = (text: string): React.ReactNode => {
   if (!text) return text;
-  // Split inline $...$ LaTeX expressions (avoid currency like $10 followed by space)
-  if (!text.includes('$')) {
-    return renderHighlightChunk(text, highlights, 'plain');
-  }
+  if (!text.includes('$')) return text;
+
   const segments = text.split(/(\$[^$\n]{1,120}\$)/g);
   return segments.map((seg, idx) => {
     if (seg.startsWith('$') && seg.endsWith('$') && seg.length > 2) {
@@ -71,34 +35,35 @@ const renderWithHighlights = (text: string, highlights?: string[]): React.ReactN
         />
       );
     }
-    return <React.Fragment key={`txt_${idx}`}>{renderHighlightChunk(seg, highlights, `s${idx}`)}</React.Fragment>;
+    return <React.Fragment key={`txt_${idx}`}>{seg}</React.Fragment>;
   });
 };
 
 /**
  * Formats "Key Term: explanation" or "Key Term - explanation" lines using
- * Scrib-inspired multi-ink contrast: Royal Blue lead-in label + Charcoal body ink.
+ * Scrib-inspired 2-ink contrast: Royal Blue lead-in label + Charcoal body ink.
  */
-const renderMultiInkLine = (text: string, highlights?: string[]) => {
+const renderMultiInkLine = (text: string): React.ReactNode => {
   if (!text) return null;
   const match = text.match(/^([A-Za-z0-9\s/()+.,'-]{2,46}?)\s*(?::|—|–|-\s)\s*(.+)$/);
   if (match && !match[1].toLowerCase().startsWith('http')) {
     const [, leadIn, rest] = match;
     return (
       <>
-        <span className="font-bold ink-blue">{leadIn}: </span>
-        <span className="ink-body">{renderWithHighlights(rest, highlights)}</span>
+        <span className="font-semibold ink-blue">{leadIn}</span>
+        <span className="ink-muted"> — </span>
+        <span className="ink-body">{renderInlineMath(rest)}</span>
       </>
     );
   }
-  return <span className="ink-body">{renderWithHighlights(text, highlights)}</span>;
+  return <span className="ink-body">{renderInlineMath(text)}</span>;
 };
 
 const isCompactSection = (sec: Section): boolean => {
   const textLen = sec.content?.length || 0;
   const bulletCount = sec.bulletPoints?.length || 0;
   const maxBulletLen = (sec.bulletPoints || []).reduce((m, b) => Math.max(m, b.length), 0);
-  return textLen <= 210 && bulletCount <= 6 && maxBulletLen <= 95;
+  return textLen <= 190 && bulletCount <= 5 && maxBulletLen <= 85;
 };
 
 type SectionRow =
@@ -140,65 +105,40 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
   const defNumber = content.definition ? runningSectionNumber++ : null;
   const coreNumber = content.mainIdea || content.simpleExplanation ? runningSectionNumber++ : null;
   const sectionBaseNumber = runningSectionNumber;
+  const extraBaseNumber = sectionBaseNumber + (content.sections?.length || 0);
 
-  // Build quick visual flow links at the top of the page
-  const conceptLinks: { label: string; colorClass: string }[] = [];
-  if (content.definition) conceptLinks.push({ label: 'Definition', colorClass: 'border-rose-300 bg-rose-50/70 text-[#9f1239]' });
-  if (content.mainIdea || content.simpleExplanation) conceptLinks.push({ label: 'Core Concept', colorClass: 'border-blue-300 bg-blue-50/70 text-[#1d4ed8]' });
-  if (content.sections && content.sections.length > 0) {
-    content.sections.slice(0, 2).forEach((s) => {
-      conceptLinks.push({
-        label: s.heading.length > 22 ? s.heading.slice(0, 20) + '…' : s.heading,
-        colorClass: 'border-slate-300 bg-slate-50/80 text-[#1e293b]',
-      });
-    });
-  }
-  if (content.diagram) conceptLinks.push({ label: 'Diagram', colorClass: 'border-blue-300 bg-blue-50/70 text-[#1d4ed8]' });
-  if (content.formula) conceptLinks.push({ label: 'Formula', colorClass: 'border-violet-300 bg-violet-50/70 text-[#6d28d9]' });
-  if (content.example) conceptLinks.push({ label: 'Example', colorClass: 'border-emerald-300 bg-emerald-50/70 text-[#047857]' });
-  if (content.algorithm?.length) conceptLinks.push({ label: 'Steps & Code', colorClass: 'border-blue-300 bg-blue-50/70 text-[#1d4ed8]' });
+  let nextHeadingNum = extraBaseNumber;
+  const exampleNumber = content.example ? nextHeadingNum++ : null;
+  const algoNumber = content.algorithm?.length ? nextHeadingNum++ : null;
 
   const sectionRows = content.sections ? groupSectionsForLayout(content.sections) : [];
 
   const renderSectionBlock = (sec: Section, sidx: number) => {
-    const theme = SECTION_INK_THEMES[sidx % SECTION_INK_THEMES.length];
     const displayNum = sectionBaseNumber + sidx;
-    const badgeNum = CIRCLED_NUMS[displayNum - 1] || `${displayNum}.`;
+    // Alternate subtly between Deep Blue and Maroon/Crimson ink headings like neat human notes
+    const headingInk = sidx % 2 === 0 ? 'ink-crimson' : 'ink-blue';
 
     return (
       <div key={sidx} className="space-y-1.5">
-        <div className="flex items-start gap-2">
-          <span className={`text-lg font-bold leading-snug shrink-0 ${theme.text}`}>
-            {badgeNum}
-          </span>
-          <div className="inline-block max-w-full">
-            <h3
-              className={`text-lg sm:text-xl font-bold ${theme.text}`}
-              style={getHandwritingStyle(`${seedPrefix}_sec_h_${sidx}`, 'heading')}
-            >
-              {sec.heading}
-              {sec.badge && (
-                <span className={`text-xs font-sans font-semibold ml-2 px-2 py-0.5 rounded-full border align-middle ${theme.badge}`}>
-                  {sec.badge}
-                </span>
-              )}
-            </h3>
-            <HandUnderline
-              seed={`${seedPrefix}_sec_u_${sidx}`}
-              strokeWidth={1.4}
-              strokeColor="currentColor"
-              className={theme.text}
-            />
-          </div>
+        <div className="inline-block max-w-full">
+          <h3
+            className={`text-lg sm:text-[19px] font-bold ${headingInk} leading-snug`}
+            style={getHandwritingStyle(`${seedPrefix}_sec_h_${sidx}`, 'heading')}
+          >
+            {displayNum}. {sec.heading}
+          </h3>
+          <HandUnderline
+            seed={`${seedPrefix}_sec_u_${sidx}`}
+            strokeWidth={1.3}
+            strokeColor="currentColor"
+            className={headingInk}
+          />
         </div>
 
-        <div className={`ml-2.5 pl-3.5 border-l-2 ${theme.rail} space-y-1.5`}>
+        <div className="pl-3 sm:pl-4 space-y-1.5">
           {sec.content && (
-            <p
-              className="text-[15.5px] sm:text-[17px] ink-body leading-snug"
-              style={getHandwritingStyle(`${seedPrefix}_sec_c_${sidx}`, 'normal')}
-            >
-              {renderWithHighlights(sec.content, sec.highlights)}
+            <p className="text-[14.5px] sm:text-[15.5px] ink-body leading-relaxed">
+              {renderInlineMath(sec.content)}
             </p>
           )}
 
@@ -207,12 +147,10 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
               {sec.bulletPoints.map((bp, bidx) => (
                 <li
                   key={bidx}
-                  className="text-[15px] sm:text-[16.5px] flex items-start gap-2.5 leading-snug"
+                  className="text-[14px] sm:text-[15px] flex items-start gap-2 leading-relaxed"
                 >
-                  <span className={`${theme.bullet} font-bold text-base leading-none shrink-0 mt-1.5`}>
-                    ▸
-                  </span>
-                  <span>{renderMultiInkLine(bp, sec.highlights)}</span>
+                  <span className={`${headingInk} font-bold shrink-0 mt-0.5`}>•</span>
+                  <span>{renderMultiInkLine(bp)}</span>
                 </li>
               ))}
             </ul>
@@ -225,121 +163,77 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
   return (
     <div
       id={`visual-note-page-${pageNumber}`}
-      className={`a4-page-container paper-${paperStyle} font-style-${fontStyle} relative p-7 sm:p-11 border border-slate-200/80 shadow-page overflow-hidden flex flex-col justify-between font-hand`}
+      className={`a4-page-container paper-${paperStyle} font-style-${fontStyle} relative px-7 py-6 sm:px-11 sm:py-8 border border-slate-200/80 shadow-page overflow-hidden flex flex-col justify-between font-hand`}
       style={{ minHeight: '1130px' }}
     >
       {/* Top Header & Content Flow */}
       <div className="w-full">
-        {/* Top Student Header Margin / Meta Line */}
-        <div className="flex items-center justify-between border-b border-blue-900/20 pb-2 mb-5 text-sm ink-muted">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span
-              className="font-bold ink-blue tracking-wide px-2 py-0.5 rounded bg-blue-50/70 border border-blue-200/70"
-              style={getHandwritingStyle(`${seedPrefix}_meta_cat`, 'subtle')}
-            >
-              {content.categoryBadge || 'Study Notes'}
-            </span>
-            {content.difficultyLevel && (
-              <span className="font-semibold ink-crimson">
-                • {content.difficultyLevel}
-              </span>
-            )}
-            {content.pagePartTitle && (
-              <span className="font-semibold ink-muted">
-                ({content.pagePartTitle})
-              </span>
-            )}
-          </div>
-
-          <div className="text-right flex items-center gap-3 shrink-0">
-            {content.isContinuation && (
-              <span className="text-xs italic ink-muted">
-                [Continued from Page {pageNumber - 1}]
-              </span>
-            )}
-            <span className="font-bold ink-title text-base">
-              Page {pageNumber} of {totalPages}
-            </span>
-          </div>
+        {/* Minimal Meta Line (no extra pills) */}
+        <div className="flex items-center justify-between text-xs sm:text-sm ink-muted pb-1.5 mb-3 border-b border-slate-200/70">
+          <span>
+            {content.categoryBadge || 'Study Notes'}
+            {pageNumber > 1 && content.topicTitle ? ` — ${content.topicTitle}` : ''}
+          </span>
+          <span className="font-semibold ink-title">
+            Page {pageNumber} of {totalPages}
+          </span>
         </div>
 
-        {/* 1. Centered Multi-Ink Handwritten Title (Scrib-Inspired Header) */}
-        <div className="mb-4 text-center">
-          <div className="inline-block max-w-full">
-            <h1
-              className="text-2xl sm:text-3xl font-bold ink-title tracking-tight leading-tight px-2"
-              style={getHandwritingStyle(`${seedPrefix}_title`, 'heading')}
-            >
-              {content.topicTitle}
-            </h1>
+        {/* 1. Centered Double-Underlined Title (Page 1 only; compact continuation header on Page 2+) */}
+        {pageNumber === 1 ? (
+          <div className="mb-4 text-center">
+            <div className="inline-block max-w-full">
+              <h1
+                className="text-2xl sm:text-3xl font-bold ink-title tracking-normal leading-tight px-2"
+                style={getHandwritingStyle(`${seedPrefix}_title`, 'heading')}
+              >
+                {content.topicTitle}
+              </h1>
+              <HandUnderline
+                seed={`${seedPrefix}_title_u`}
+                isDouble={true}
+                strokeWidth={1.8}
+                strokeColor="currentColor"
+                className="mt-0.5 ink-title"
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="mb-3 text-center">
+            <h2 className="text-xl sm:text-2xl font-bold ink-title inline-block">
+              {content.topicTitle} <span className="text-sm font-normal ink-muted">(cont.)</span>
+            </h2>
             <HandUnderline
-              seed={`${seedPrefix}_title_u`}
-              isDouble={true}
-              strokeWidth={2.1}
+              seed={`${seedPrefix}_title_cont_u`}
+              strokeWidth={1.4}
               strokeColor="currentColor"
-              className="mt-1 ink-title"
+              className="mt-0.5 ink-title max-w-xs mx-auto"
             />
           </div>
+        )}
 
-          {content.topicSubtitle && (
-            <p
-              className="text-lg sm:text-xl ink-muted mt-1.5 italic"
-              style={getHandwritingStyle(`${seedPrefix}_subtitle`, 'normal')}
-            >
-              {content.topicSubtitle}
-            </p>
-          )}
-
-          {/* Visual Concept Link Map */}
-          {conceptLinks.length >= 2 && (
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-xs font-sans">
-              {conceptLinks.map((node, idx) => (
-                <React.Fragment key={idx}>
-                  <span className={`px-2 py-0.5 rounded-full border font-semibold ${node.colorClass}`}>
-                    {node.label}
-                  </span>
-                  {idx < conceptLinks.length - 1 && (
-                    <span className="ink-muted font-bold">→</span>
-                  )}
-                </React.Fragment>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* 2. Definition & Core Intuition (Multi-Ink Linked Flow) */}
+        {/* 2. Definition & Core Concept */}
         {(content.definition || content.purpose || content.mainIdea || content.simpleExplanation) && (
-          <div className="mb-5 space-y-4">
+          <div className="mb-4 space-y-3">
             {content.definition && (
               <div>
-                <div className="flex items-start gap-2 mb-1">
-                  <span className="text-lg font-bold ink-crimson shrink-0">
-                    {CIRCLED_NUMS[(defNumber || 1) - 1] || '1.'}
-                  </span>
-                  <div className="inline-block">
-                    <h3
-                      className="text-lg sm:text-xl font-bold ink-crimson"
-                      style={getHandwritingStyle(`${seedPrefix}_def_h`, 'heading')}
-                    >
-                      Definition &amp; Foundations
-                    </h3>
-                    <HandUnderline seed={`${seedPrefix}_def_u`} strokeWidth={1.5} strokeColor="currentColor" className="ink-crimson" />
-                  </div>
-                </div>
-                <div className="ml-2.5 pl-3.5 border-l-2 border-rose-300/80 space-y-1.5">
-                  <p
-                    className="text-[15.5px] sm:text-[17px] ink-body leading-snug"
-                    style={getHandwritingStyle(`${seedPrefix}_def_body`, 'normal')}
+                <div className="inline-block mb-1">
+                  <h3
+                    className="text-lg sm:text-[19px] font-bold ink-blue"
+                    style={getHandwritingStyle(`${seedPrefix}_def_h`, 'heading')}
                   >
-                    {renderWithHighlights(content.definition)}
+                    {defNumber}. Definition
+                  </h3>
+                  <HandUnderline seed={`${seedPrefix}_def_u`} strokeWidth={1.3} strokeColor="currentColor" className="ink-blue" />
+                </div>
+                <div className="pl-3 sm:pl-4 space-y-1">
+                  <p className="text-[14.5px] sm:text-[15.5px] ink-body leading-relaxed">
+                    {renderInlineMath(content.definition)}
                   </p>
                   {content.purpose && (
-                    <p
-                      className="text-[15px] sm:text-[16.5px] leading-snug"
-                      style={getHandwritingStyle(`${seedPrefix}_def_purp`, 'normal')}
-                    >
-                      <span className="font-bold ink-blue">↳ Purpose: </span>
-                      <span className="ink-body">{renderWithHighlights(content.purpose)}</span>
+                    <p className="text-[14px] sm:text-[15px] leading-relaxed">
+                      <span className="font-semibold ink-blue">Purpose: </span>
+                      <span className="ink-body">{renderInlineMath(content.purpose)}</span>
                     </p>
                   )}
                 </div>
@@ -348,44 +242,34 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
 
             {(content.mainIdea || content.simpleExplanation) && (
               <div>
-                <div className="flex items-start gap-2 mb-1">
-                  <span className="text-lg font-bold ink-blue shrink-0">
-                    {CIRCLED_NUMS[(coreNumber || 2) - 1] || '2.'}
-                  </span>
-                  <div className="inline-block">
-                    <h3
-                      className="text-lg sm:text-xl font-bold ink-blue"
-                      style={getHandwritingStyle(`${seedPrefix}_core_h`, 'heading')}
-                    >
-                      Core Concept &amp; Intuition
-                    </h3>
-                    <HandUnderline seed={`${seedPrefix}_core_u`} strokeWidth={1.5} strokeColor="currentColor" className="ink-blue" />
-                  </div>
-                </div>
-                <div className="ml-2.5 pl-3.5 border-l-2 border-blue-300/80">
-                  <p
-                    className="text-[15.5px] sm:text-[17px] ink-body leading-snug"
-                    style={getHandwritingStyle(`${seedPrefix}_core_body`, 'normal')}
+                <div className="inline-block mb-1">
+                  <h3
+                    className="text-lg sm:text-[19px] font-bold ink-crimson"
+                    style={getHandwritingStyle(`${seedPrefix}_core_h`, 'heading')}
                   >
-                    {renderWithHighlights(content.mainIdea || content.simpleExplanation || '')}
-                  </p>
+                    {coreNumber}. Core Concept
+                  </h3>
+                  <HandUnderline seed={`${seedPrefix}_core_u`} strokeWidth={1.3} strokeColor="currentColor" className="ink-crimson" />
                 </div>
+                <p className="pl-3 sm:pl-4 text-[14.5px] sm:text-[15.5px] ink-body leading-relaxed">
+                  {renderInlineMath(content.mainIdea || content.simpleExplanation || '')}
+                </p>
               </div>
             )}
           </div>
         )}
 
-        {/* 3. Structured Topic Sections (Smart Single or Side-by-Side Paired Layout) */}
+        {/* 3. Structured Topic Sections */}
         {sectionRows.length > 0 && (
-          <div className="mb-5 space-y-5">
+          <div className="mb-4 space-y-3.5">
             {sectionRows.map((row, rIdx) => {
               if (row.kind === 'pair') {
                 return (
                   <div
                     key={rIdx}
-                    className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1 items-start"
+                    className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start"
                   >
-                    <div className="md:pr-3 md:border-r md:border-dashed md:border-slate-300/80">
+                    <div className="md:pr-3 md:border-r md:border-dashed md:border-slate-300/70">
                       {renderSectionBlock(row.left.section, row.left.index)}
                     </div>
                     <div>
@@ -399,14 +283,14 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
           </div>
         )}
 
-        {/* 4. Hand-drawn Diagram */}
+        {/* 4. Compact Hand-Drawn Diagram */}
         {content.diagram && (
-          <div className="my-5">
+          <div className="my-3.5">
             <DiagramRenderer diagram={content.diagram} style={style} />
           </div>
         )}
 
-        {/* 5. Structured Comparison Table */}
+        {/* 5. Clean Comparison Table */}
         {content.comparisonTable && (
           <HandwrittenTable
             table={content.comparisonTable}
@@ -414,41 +298,38 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
           />
         )}
 
-        {/* 6. Formula / Equation in Indigo Multi-Ink Box */}
+        {/* 6. Formula / Equation */}
         {content.formula && (
           <HandwrittenBox
             seed={`${seedPrefix}_formula_box`}
-            strokeColor="#6d28d9"
-            className="my-5"
-            padding="p-4 sm:p-5"
+            strokeColor="#1e3a8a"
+            className="my-3.5"
+            padding="p-3 sm:p-4"
           >
             <div className="text-center">
-              <div
-                className="text-base sm:text-lg font-bold ink-purple mb-1.5"
-                style={getHandwritingStyle(`${seedPrefix}_form_title`, 'heading')}
-              >
-                ∑ {content.formula.title || 'Mathematical Formulation'}
+              <div className="text-sm sm:text-base font-bold ink-crimson mb-1">
+                {content.formula.title || 'Mathematical Formulation'}
               </div>
-              <div className="py-2 my-1 overflow-x-auto max-w-full">
+              <div className="py-1.5 overflow-x-auto max-w-full">
                 <MathFormula
                   expression={content.formula.latex || content.formula.expression}
-                  className="text-xl sm:text-2xl font-bold ink-title"
+                  className="text-lg sm:text-xl font-bold ink-title"
                 />
               </div>
               {content.formula.explanation && (
-                <p className="text-base sm:text-lg ink-body mt-1.5">
-                  {content.formula.explanation}
+                <p className="text-[13.5px] sm:text-[14.5px] ink-body mt-1">
+                  {renderInlineMath(content.formula.explanation)}
                 </p>
               )}
               {content.formula.variables && content.formula.variables.length > 0 && (
-                <div className="mt-3 pt-2 border-t border-dashed border-violet-400/40 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm sm:text-base">
+                <div className="mt-2 pt-1.5 border-t border-dashed border-slate-300 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs sm:text-sm">
                   {content.formula.variables.map((v, vi) => (
-                    <div key={vi} className="flex items-center gap-1">
+                    <span key={vi}>
                       <span className="font-bold ink-blue font-mono">{v.symbol}</span>
-                      <span className="ink-muted">→</span>
+                      <span className="ink-muted">: </span>
                       <span className="ink-body">{v.meaning}</span>
-                      {v.unit && <span className="ink-muted">({v.unit})</span>}
-                    </div>
+                      {v.unit && <span className="ink-muted"> ({v.unit})</span>}
+                    </span>
                   ))}
                 </div>
               )}
@@ -456,115 +337,92 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
           </HandwrittenBox>
         )}
 
-        {/* 7. Worked Example (Emerald Ink Trace & Linked Result) */}
+        {/* 7. Worked Example */}
         {content.example && (
-          <div className="my-5">
-            <div className="flex items-start gap-2 mb-1.5">
-              <span className="text-lg font-bold ink-green shrink-0">★</span>
-              <div className="inline-block">
-                <h4
-                  className="text-lg sm:text-xl font-bold ink-green"
-                  style={getHandwritingStyle(`${seedPrefix}_ex_title`, 'heading')}
-                >
-                  Example: {content.example.title}
-                </h4>
-                <HandUnderline seed={`${seedPrefix}_ex_u`} strokeWidth={1.4} strokeColor="currentColor" className="ink-green" />
-              </div>
+          <div className="my-3.5">
+            <div className="inline-block mb-1">
+              <h4
+                className="text-lg sm:text-[19px] font-bold ink-green"
+                style={getHandwritingStyle(`${seedPrefix}_ex_title`, 'heading')}
+              >
+                {exampleNumber}. Example: {content.example.title}
+              </h4>
+              <HandUnderline seed={`${seedPrefix}_ex_u`} strokeWidth={1.3} strokeColor="currentColor" className="ink-green" />
             </div>
 
-            <div className="ml-2.5 pl-3.5 border-l-2 border-emerald-300/80 space-y-2">
+            <div className="pl-3 sm:pl-4 space-y-1">
               {content.example.scenario && (
-                <p
-                  className="text-base sm:text-lg ink-body italic"
-                  style={getHandwritingStyle(`${seedPrefix}_ex_scen`, 'normal')}
-                >
-                  {content.example.scenario}
+                <p className="text-[14px] sm:text-[15px] ink-body">
+                  {renderInlineMath(content.example.scenario)}
                 </p>
               )}
 
               {content.example.stepByStep && content.example.stepByStep.length > 0 && (
-                <div className="space-y-1">
+                <ol className="space-y-0.5 pl-1">
                   {content.example.stepByStep.map((s, si) => (
-                    <div
+                    <li
                       key={si}
-                      className="text-base sm:text-lg flex items-start gap-2 py-0.5"
+                      className="text-[14px] sm:text-[15px] flex items-start gap-2 leading-relaxed"
                     >
-                      <span className="font-bold ink-green shrink-0 font-mono">→</span>
-                      <span className="leading-snug">{renderMultiInkLine(s)}</span>
-                    </div>
+                      <span className="font-semibold ink-blue shrink-0">{si + 1}.</span>
+                      <span>{renderMultiInkLine(s)}</span>
+                    </li>
                   ))}
-                </div>
+                </ol>
               )}
 
               {content.example.outputOrResult && (
-                <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50/80 border border-emerald-300/70 text-base sm:text-lg font-bold text-[#047857]">
-                  <span>↳ Result:</span>
-                  <span>{content.example.outputOrResult}</span>
+                <div className="pt-1 text-[14.5px] sm:text-[15.5px] font-semibold ink-green">
+                  Result: <span className="ink-body font-normal">{renderInlineMath(content.example.outputOrResult)}</span>
                 </div>
               )}
             </div>
           </div>
         )}
 
-        {/* 8. Algorithm & Pseudocode (Royal Blue Ink Flow) */}
+        {/* 8. Algorithm & Pseudocode */}
         {((content.algorithm && content.algorithm.length > 0) || content.pseudocode) && (
-          <div className="my-5 space-y-3">
+          <div className="my-3.5 space-y-2.5">
             {content.algorithm && content.algorithm.length > 0 && (
               <div>
-                <div className="flex items-start gap-2 mb-1.5">
-                  <span className="text-lg font-bold ink-blue shrink-0">⚙</span>
-                  <div className="inline-block">
-                    <h4
-                      className="text-lg sm:text-xl font-bold ink-blue"
-                      style={getHandwritingStyle(`${seedPrefix}_algo_h`, 'heading')}
-                    >
-                      Algorithm Steps
-                    </h4>
-                    <HandUnderline seed={`${seedPrefix}_algo_u`} strokeWidth={1.4} strokeColor="currentColor" className="ink-blue" />
-                  </div>
+                <div className="inline-block mb-1">
+                  <h4
+                    className="text-lg sm:text-[19px] font-bold ink-blue"
+                    style={getHandwritingStyle(`${seedPrefix}_algo_h`, 'heading')}
+                  >
+                    {algoNumber}. Algorithm Steps
+                  </h4>
+                  <HandUnderline seed={`${seedPrefix}_algo_u`} strokeWidth={1.3} strokeColor="currentColor" className="ink-blue" />
                 </div>
-                <div className="ml-2.5 pl-3.5 border-l-2 border-blue-300/80 space-y-2 mt-1.5">
+                <ol className="pl-3 sm:pl-4 space-y-1 mt-1">
                   {content.algorithm.map((step, idx) => {
                     const stepText = step.instruction || step.action || '';
                     const stepNote = step.note || step.explanation || '';
                     const num = step.stepNumber || idx + 1;
                     return (
-                      <div
-                        key={idx}
-                        className="text-base sm:text-lg flex items-start gap-2.5 py-1"
-                      >
-                        <span className="font-bold text-[#1d4ed8] shrink-0 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full text-xs sm:text-sm">
-                          {CIRCLED_NUMS[num - 1] || `Step ${num}`}
-                        </span>
-                        <div className="flex-1 leading-snug">
-                          <span className="font-bold ink-title">{stepText}</span>
+                      <li key={idx} className="text-[14px] sm:text-[15px] leading-relaxed flex items-start gap-2">
+                        <span className="font-semibold ink-blue shrink-0">{num}.</span>
+                        <div>
+                          <span className="font-semibold ink-title">{stepText}</span>
                           {stepNote && (
-                            <div className="text-sm sm:text-base ink-body mt-0.5">
-                              <span className="ink-green font-bold">↳ </span>
-                              {stepNote}
-                            </div>
+                            <span className="ink-body"> — {renderInlineMath(stepNote)}</span>
                           )}
                         </div>
-                      </div>
+                      </li>
                     );
                   })}
-                </div>
+                </ol>
               </div>
             )}
 
             {content.pseudocode && (
               <HandwrittenBox
                 seed={`${seedPrefix}_pseudo_box`}
-                strokeColor="#1d4ed8"
-                className="my-3"
-                padding="p-3.5 sm:p-4 pb-4 sm:pb-5"
+                strokeColor="#1e3a8a"
+                className="my-2"
+                padding="p-3 sm:p-3.5"
               >
-                <div className="text-xs font-mono font-bold uppercase tracking-wider ink-blue mb-1 border-b border-blue-200/70 pb-1">
-                  Pseudocode Implementation
-                </div>
-                <pre
-                  className="font-mono text-sm sm:text-base ink-body overflow-x-auto leading-relaxed whitespace-pre-wrap py-1"
-                >
+                <pre className="font-mono text-xs sm:text-sm ink-body overflow-x-auto leading-relaxed whitespace-pre-wrap">
                   {content.pseudocode}
                 </pre>
               </HandwrittenBox>
@@ -572,43 +430,28 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
           </div>
         )}
 
-        {/* 9. Complexity Summary (Multi-Ink Time / Space Badges) */}
+        {/* 9. Complexity Summary */}
         {content.complexity && (
-          <div className="my-4 p-3 bg-blue-50/50 rounded-xl border border-blue-200/80">
-            <div className="flex flex-wrap items-center gap-2 text-base sm:text-lg">
-              <span className="font-bold ink-crimson">Complexity:</span>
-              <span className="px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-[#9f1239] font-bold text-sm sm:text-base">
-                Time: {content.complexity.timeWorst || content.complexity.timeAverage}
-              </span>
-              <span className="ink-muted">•</span>
-              <span className="px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[#1d4ed8] font-bold text-sm sm:text-base">
-                Space: {content.complexity.space}
-              </span>
-            </div>
-            {content.complexity.explanation && (
-              <p className="text-sm sm:text-base ink-body mt-1.5">
-                <span className="ink-green font-bold">↳ </span>
-                {content.complexity.explanation}
-              </p>
-            )}
+          <div className="my-3 pl-3 sm:pl-4 text-[14.5px] sm:text-[15.5px]">
+            <span className="font-bold ink-crimson">Complexity: </span>
+            <span className="font-semibold ink-blue">Time: </span>
+            <span className="ink-body">{content.complexity.timeWorst || content.complexity.timeAverage}</span>
+            <span className="ink-muted"> | </span>
+            <span className="font-semibold ink-blue">Space: </span>
+            <span className="ink-body">{content.complexity.space}</span>
           </div>
         )}
 
-        {/* 10. Advantages & Limitations (Side-by-Side 2-Color Comparison) */}
+        {/* 10. Advantages & Limitations */}
         {((content.advantages && content.advantages.length > 0) || (content.limitations && content.limitations.length > 0)) && (
-          <div className="my-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="my-3.5 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {content.advantages && content.advantages.length > 0 && (
-              <div className="p-3 rounded-xl border border-emerald-200/70 bg-emerald-50/30 space-y-1">
-                <span className="font-bold text-base sm:text-lg ink-green">
-                  ✓ Key Advantages
-                </span>
-                <ul className="space-y-1.5 pl-1 mt-1">
+              <div>
+                <h4 className="font-bold text-base sm:text-lg ink-green mb-1">Advantages</h4>
+                <ul className="space-y-0.5 pl-2">
                   {content.advantages.map((adv, ai) => (
-                    <li
-                      key={ai}
-                      className="text-base sm:text-lg flex items-start gap-2 leading-snug"
-                    >
-                      <span className="text-emerald-700 font-bold shrink-0">✓</span>
+                    <li key={ai} className="text-[14px] sm:text-[15px] flex items-start gap-2 leading-relaxed">
+                      <span className="ink-green font-bold shrink-0">•</span>
                       <span>{renderMultiInkLine(adv)}</span>
                     </li>
                   ))}
@@ -617,17 +460,12 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
             )}
 
             {content.limitations && content.limitations.length > 0 && (
-              <div className="p-3 rounded-xl border border-rose-200/70 bg-rose-50/30 space-y-1">
-                <span className="font-bold text-base sm:text-lg ink-crimson">
-                  ✗ Limitations / Trade-offs
-                </span>
-                <ul className="space-y-1.5 pl-1 mt-1">
+              <div>
+                <h4 className="font-bold text-base sm:text-lg ink-crimson mb-1">Limitations</h4>
+                <ul className="space-y-0.5 pl-2">
                   {content.limitations.map((lim, li) => (
-                    <li
-                      key={li}
-                      className="text-base sm:text-lg flex items-start gap-2 leading-snug"
-                    >
-                      <span className="text-rose-700 font-bold shrink-0">✗</span>
+                    <li key={li} className="text-[14px] sm:text-[15px] flex items-start gap-2 leading-relaxed">
+                      <span className="ink-crimson font-bold shrink-0">•</span>
                       <span>{renderMultiInkLine(lim)}</span>
                     </li>
                   ))}
@@ -638,76 +476,48 @@ export const VisualNotePage: React.FC<VisualNotePageProps> = ({
         )}
       </div>
 
-      {/* Footer: Hand-Drawn Functional Note Box for Key Takeaways / Exam Tips */}
-      <div className="w-full mt-5 pt-3 border-t border-blue-900/20">
+      {/* Footer: Clean Key Takeaways & Exam Note */}
+      <div className="w-full mt-4 pt-2 border-t border-slate-200/80">
         {(content.keyPoints?.length || content.quickTakeaways?.length || content.examTips?.length) ? (
-          <HandwrittenBox
-            seed={`${seedPrefix}_footer_box`}
-            strokeColor="#1e3a8a"
-            className="my-1"
-            padding="p-3.5 sm:p-4"
-          >
-            <div className="space-y-2.5">
-              {((content.keyPoints && content.keyPoints.length > 0) || (content.quickTakeaways && content.quickTakeaways.length > 0)) && (
-                <div>
-                  <span className="font-bold text-base sm:text-lg ink-crimson">
-                    ★ Key Takeaways:
+          <div className="space-y-1.5 text-[13.5px] sm:text-[14.5px]">
+            {((content.keyPoints && content.keyPoints.length > 0) || (content.quickTakeaways && content.quickTakeaways.length > 0)) && (
+              <div>
+                <span className="font-bold ink-crimson">Key Takeaways: </span>
+                <ul className="space-y-0.5 pl-3 mt-0.5">
+                  {content.keyPoints && content.keyPoints.length > 0
+                    ? content.keyPoints.slice(0, 3).map((kp, kpi) => (
+                        <li key={kpi} className="flex items-start gap-2 leading-snug">
+                          <span className="ink-blue font-bold shrink-0">•</span>
+                          <span>{renderMultiInkLine(kp.point)}</span>
+                        </li>
+                      ))
+                    : content.quickTakeaways?.slice(0, 3).map((qt, qti) => (
+                        <li key={qti} className="flex items-start gap-2 leading-snug">
+                          <span className="ink-blue font-bold shrink-0">•</span>
+                          <span>{renderMultiInkLine(qt)}</span>
+                        </li>
+                      ))}
+                </ul>
+              </div>
+            )}
+
+            {content.examTips && content.examTips.length > 0 && content.examTips[0].tip && (
+              <div className="pt-1 text-[13.5px] sm:text-[14.5px] leading-snug">
+                <span className="font-bold ink-blue">Exam Tip: </span>
+                <span className="ink-body">{renderInlineMath(content.examTips[0].tip)}</span>
+                {content.examTips[0].mnemonic && (
+                  <span className="ink-crimson font-semibold ml-2">
+                    ({content.examTips[0].mnemonic})
                   </span>
-                  <ul className="space-y-1.5 pl-2 mt-1.5">
-                    {content.keyPoints && content.keyPoints.length > 0
-                      ? content.keyPoints.slice(0, 4).map((kp, kpi) => (
-                          <li
-                            key={kpi}
-                            className="text-base sm:text-lg flex items-start gap-2.5 leading-snug"
-                          >
-                            <span className="ink-blue font-bold shrink-0 mt-0.5">→</span>
-                            <span>{renderMultiInkLine(kp.point)}</span>
-                          </li>
-                        ))
-                      : content.quickTakeaways?.slice(0, 4).map((qt, qti) => (
-                          <li
-                            key={qti}
-                            className="text-base sm:text-lg flex items-start gap-2.5 leading-snug"
-                          >
-                            <span className="ink-blue font-bold shrink-0 mt-0.5">→</span>
-                            <span>{renderMultiInkLine(qt)}</span>
-                          </li>
-                        ))}
-                  </ul>
-                </div>
-              )}
-
-              {content.examTips && content.examTips.length > 0 && content.examTips[0].tip && (
-                <div className="relative mt-3 p-3.5 sm:p-4 rounded-xl sticky-note-yellow text-[#78350f]">
-                  {/* Frosted Tape at top center */}
-                  <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-16 h-4 bg-white/70 backdrop-blur-xs border border-white/50 shadow-xs rotate-[-1deg] rounded-xs pointer-events-none" />
-
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-amber-900 text-xs tracking-wider uppercase bg-amber-200/70 px-2 py-0.5 rounded">
-                      💡 High-Yield Exam Tip:
-                    </span>
-                  </div>
-                  <div className="mt-1 text-base sm:text-lg text-amber-950 font-medium leading-snug">
-                    {content.examTips[0].tip}
-                  </div>
-                  {content.examTips[0].mnemonic && (
-                    <div className="mt-2 text-sm sm:text-base font-bold text-amber-900 bg-amber-100/90 border border-amber-300/60 px-2.5 py-0.5 rounded inline-block shadow-2xs">
-                      Mnemonic: {content.examTips[0].mnemonic}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </HandwrittenBox>
+                )}
+              </div>
+            )}
+          </div>
         ) : null}
 
-        {/* Continuation Note */}
         {content.continuesOnNextPage && (
-          <div
-            className="text-right text-base font-bold ink-blue mt-2 italic"
-            style={getHandwritingStyle(`${seedPrefix}_cont_ftr`, 'subtle')}
-          >
-            Notes continue on next page →
+          <div className="text-right text-xs sm:text-sm font-semibold ink-blue mt-1">
+            Continued on next page →
           </div>
         )}
       </div>

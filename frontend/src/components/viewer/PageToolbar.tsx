@@ -175,7 +175,7 @@ export const PageToolbar: React.FC<PageToolbarProps> = ({
           <div className="hidden xl:flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
             <Type className="w-3.5 h-3.5 text-slate-500 ml-1.5 mr-0.5" />
             {([
-              { id: 'patrick', label: 'Print', title: 'Neat Student Print (Patrick Hand)' },
+              { id: 'patrick', label: 'Neat', title: 'Neat Upright Student Print (Mali)' },
               { id: 'kalam', label: 'Pen', title: 'Natural Ballpoint (Kalam)' },
               { id: 'caveat', label: 'Script', title: 'Expressive Script (Caveat)' },
               { id: 'sans', label: 'Clean', title: 'Clean Digital (Jakarta Sans)' },

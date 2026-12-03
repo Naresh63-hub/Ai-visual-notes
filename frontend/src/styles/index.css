@@ -12,14 +12,16 @@
 
 /* Handwritten Font Hierarchy & Semantic Multi-Ink Palette */
 .font-hand {
-  font-family: 'Patrick Hand', 'Kalam', 'Caveat', cursive, sans-serif;
+  font-family: 'Mali', 'Kalam', 'Plus Jakarta Sans', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  word-spacing: normal;
+  letter-spacing: normal;
 }
 
 .font-style-patrick,
 .font-style-patrick.font-hand {
-  font-family: 'Patrick Hand', cursive, sans-serif;
+  font-family: 'Mali', 'Kalam', sans-serif;
 }
 
 .font-style-kalam,

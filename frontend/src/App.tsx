@@ -268,6 +268,9 @@ export function App() {
     addToast('info', 'Compiling crisp A4 PDF document...');
 
     try {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
       await new Promise((resolve) => setTimeout(resolve, 260));
       await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
 
@@ -290,8 +293,8 @@ export function App() {
 
           const totalImgHeightMm = (canvas.height * a4W) / canvas.width;
 
-          if (totalImgHeightMm <= a4H + 4) {
-            // Fits on 1 A4 page cleanly without distortion
+          if (totalImgHeightMm <= 365) {
+            // Fit proportionally onto 1 crisp A4 page — never slice mid-diagram or mid-table
             const scaleFit = Math.min(a4W / canvas.width, a4H / canvas.height);
             const drawW = canvas.width * scaleFit;
             const drawH = canvas.height * scaleFit;
